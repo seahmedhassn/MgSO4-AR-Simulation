@@ -408,6 +408,7 @@ namespace MgSO4AR
             Destroy(modeBtn.Label().gameObject);
             UIKit.MakeIcon(modeBtn.transform, "layers", Color.white, 36);
             modeLabel = UIKit.MakeText(modeBtn.transform, "", 26, Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
+            modeLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             var chev = UIKit.MakeIcon(modeBtn.transform, "chevron", new Color(1, 1, 1, 0.7f), 26);
             chev.rectTransform.localEulerAngles = new Vector3(0, 0, -90);
             var fsBtn = UIKit.MakeButton(topRow, "", glass, () => SetFullScreen(true, false), 24, 92);
@@ -1543,6 +1544,7 @@ namespace MgSO4AR
             ah.childControlWidth = ah.childControlHeight = true; ah.childForceExpandWidth = ah.childForceExpandHeight = false;
             UIKit.MakeIcon(alertHead.transform, "info", Color.white, 38);
             var alertHeadText = UIKit.MakeText(alertHead.transform, "", 30, Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
+            alertHeadText.horizontalOverflow = HorizontalWrapMode.Overflow;
             var rowBg = new List<Image>();
             var rowDot = new List<Image>();
             var rowText = new List<Text>();

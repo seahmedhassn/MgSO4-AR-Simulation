@@ -95,6 +95,9 @@ namespace MgSO4AR
         static string Esc(string s)
         {
             s = s ?? "";
+            // Typed text such as a participant ID must not run as a formula when the CSV is opened in
+            // Excel or imported elsewhere (CSV injection): prefix cells that start like a formula.
+            if (s.Length > 0 && "=+-@\t\r".IndexOf(s[0]) >= 0) s = "'" + s;
             if (s.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0) return "\"" + s.Replace("\"", "\"\"") + "\"";
             return s;
         }
