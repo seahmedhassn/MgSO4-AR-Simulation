@@ -161,7 +161,7 @@ namespace MgSO4AR
         }
     }
 
-    /// <summary>A tappable object in the ward. Pulses when highlighted.</summary>
+    /// <summary>A tappable object in the ward. Glows softly when highlighted. DisplayName is the English key (translate with L10n.T).</summary>
     public class Interactable : MonoBehaviour
     {
         public string Id;
@@ -222,7 +222,8 @@ namespace MgSO4AR
         void Update()
         {
             if (!highlighted) return;
-            float k = (Mathf.Sin(Time.time * 6f) + 1f) * 0.5f * 0.6f;
+            // soft, slow glow so the student can find the objects to tap; steady with Reduce motion
+            float k = AppSettings.ReduceMotion ? 0.45f : 0.25f + (Mathf.Sin(Time.time * 2.6f) + 1f) * 0.5f * 0.35f;
             for (int i = 0; i < mats.Count; i++)
                 if (mats[i])
                 {

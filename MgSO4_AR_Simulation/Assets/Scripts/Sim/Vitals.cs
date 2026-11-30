@@ -19,7 +19,7 @@ namespace MgSO4AR
         {
             switch (r)
             {
-                case 0: return "ABSENT (0)";
+                case 0: return "Absent (0)";
                 case 1: return "Diminished (1+)";
                 case 2: return "Normal (2+)";
                 case 3: return "Brisk (3+)";
@@ -75,9 +75,9 @@ namespace MgSO4AR
             new ToxRow(1.7f, 2.4f, "Normal adult value"),
             new ToxRow(5f, 9f, "Therapeutic range (4-7 mEq/L)"),
             new ToxRow(8f, 12f, "Loss of patellar reflexes"),
-            new ToxRow(9f, 12f, "Feelings of warmth, flushing"),
+            new ToxRow(9f, 12f, "Feeling warm, flushing"),
             new ToxRow(10f, 12f, "Somnolence"),
-            new ToxRow(12f, 16f, "Respiratory difficulty / depression"),
+            new ToxRow(12f, 16f, "Breathing difficulty, respiratory depression"),
             new ToxRow(15f, 17f, "Muscular paralysis"),
             new ToxRow(18f, 30f, "Altered cardiac conduction"),
             new ToxRow(30f, 35f, "Cardiac arrest"),
@@ -94,7 +94,8 @@ namespace MgSO4AR
         void Update()
         {
             if (ward == null) return;
-            float k = 1f - Mathf.Exp(-Time.deltaTime * 1.5f);
+            // vitals drift towards the target; slower when the student chose the slow simulation pace
+            float k = 1f - Mathf.Exp(-Time.deltaTime * 1.5f / Mathf.Max(0.1f, AppSettings.SimPace));
             Current.hr = Mathf.Lerp(Current.hr, Target.hr, k);
             Current.sys = Mathf.Lerp(Current.sys, Target.sys, k);
             Current.dia = Mathf.Lerp(Current.dia, Target.dia, k);
@@ -136,7 +137,8 @@ namespace MgSO4AR
         {
             if (Target.hr <= 0.5f && Current.hr < 5f)
                 return "<color=#FF5050>HR  ---  ASYSTOLE</color>\n<color=#FFD24A>NIBP  --/--</color>\n<color=#4AD8FF>SpO2  --</color>";
-            float hrJit = Current.hr + Mathf.Sin(Time.time * 1.3f) * 1.2f;
+            // small beat-to-beat variation of the displayed HR (off with Reduce motion)
+            float hrJit = AppSettings.ReduceMotion ? Current.hr : Current.hr + Mathf.Sin(Time.time * 1.3f) * 1.2f;
             string s = $"<color=#3BE37A>HR    {hrJit:0}</color> <size=22>bpm</size>\n" +
                        $"<color=#FFD24A>NIBP  {Current.sys:0}/{Current.dia:0}</color> <size=22>mmHg</size>\n" +
                        $"<color=#4AD8FF>SpO2  {Current.spo2:0}%</color>";

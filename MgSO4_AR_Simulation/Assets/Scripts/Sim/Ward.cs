@@ -232,9 +232,9 @@ namespace MgSO4AR
             Register(chest, "chest", "Chest (count respirations)");
             Register(kneeGroup, "knee", "Right knee (patellar reflex)");
 
-            var patientLabel = UIKit.WorldText(t, "Mrs. Amal  |  24 y  |  G2 P1  |  34 weeks", new Vector3(0.25f, 1.12f, 0.05f),
+            var patientLabel = UIKit.WorldText(t, "Mrs. Amal, 24 y, G2 P1, 34 weeks", new Vector3(0.25f, 1.12f, 0.05f),
                 new Vector2(0.8f, 0.09f), 0.045f, Color.white, true, new Color(0.08f, 0.16f, 0.25f, 0.85f));
-            Labels.Add(patientLabel.canvas.gameObject);
+            AddBillboard(patientLabel);
 
             // ---------------- IV pole, bag, pump ----------------
             var pole = Prim.Group("IVPole", t, new Vector3(-1.12f, 0, -0.55f));
@@ -253,9 +253,9 @@ namespace MgSO4AR
                 Prim.Make(PrimitiveType.Cube, bag, new Vector3(0, -0.03f, 0), new Vector3(0.14f, 0.18f, 0.04f), new Color(0.75f, 0.88f, 1f, 0.7f), "Fluid", null, true);
                 Prim.Make(PrimitiveType.Cube, bag, new Vector3(0, 0.02f, 0.027f), new Vector3(0.1f, 0.06f, 0.002f), new Color(0.95f, 0.45f, 0.2f), "HighAlertTag");
             }
-            var bagLabel = UIKit.WorldText(bag, "HIGH ALERT\nMgSO4 20 g / 500 mL", new Vector3(0.27f, 0.02f, 0), new Vector2(0.38f, 0.11f), 0.032f,
+            var bagLabel = UIKit.WorldText(bag, "High alert\nMgSO4 20 g / 500 mL", new Vector3(0.27f, 0.02f, 0), new Vector2(0.38f, 0.11f), 0.032f,
                 Color.white, true, new Color(0.75f, 0.25f, 0.1f, 0.9f));
-            Labels.Add(bagLabel.canvas.gameObject);
+            AddBillboard(bagLabel);
 
             var pump = Prim.Group("Pump", pole, new Vector3(0.0f, 1.15f, 0.07f));
             if (ModelLib.Spawn("pump", pump) == null)
@@ -335,7 +335,7 @@ namespace MgSO4AR
                 Prim.Make(PrimitiveType.Cylinder, ca, new Vector3(0, 0.105f, 0), new Vector3(0.037f, 0.006f, 0.037f), new Color(0.85f, 0.15f, 0.2f), "Cap");
             }
             Register(ca, "cagluc", "Calcium gluconate 10% (antidote)");
-            AddLabel(ca, "ANTIDOTE\nCa gluconate 10%", new Vector3(0, 0.25f, 0), new Color(0.75f, 0.12f, 0.18f, 0.92f));
+            AddLabel(ca, "Antidote\nCa gluconate 10%", new Vector3(0, 0.25f, 0), new Color(0.75f, 0.12f, 0.18f, 0.92f));
 
             // syringe: the model lies on its side (finger flange flat on the tray), barrel radius 0.014
             bool syrModel = ModelLib.Has("syringe");
@@ -448,7 +448,40 @@ namespace MgSO4AR
         void AddLabel(Transform parent, string text, Vector3 pos, Color bg)
         {
             var l = UIKit.WorldText(parent, text, pos, new Vector2(0.2f, 0.066f), 0.02f, Color.white, true, bg);
-            Labels.Add(l.canvas.gameObject);
+            AddBillboard(l);
+        }
+
+        /// <summary>
+        /// Labels face the camera through LabelFacer, which runs after the camera has moved. (A label turned
+        /// before the camera moved lags one frame behind it and seems to shake while the view moves.)
+        /// </summary>
+        void AddBillboard(Text label)
+        {
+            var go = label.canvas.gameObject;
+            var bb = go.GetComponent<Billboard>();
+            if (bb != null) Destroy(bb);
+            Labels.Add(go);
+            if (facer == null) facer = gameObject.AddComponent<LabelFacer>();
+            facer.Items.Add(go.transform);
+        }
+
+        LabelFacer facer;
+
+        /// <summary>World position of a part of the bedside for camera moves: "face", "chest", "knee", "monitor", ...</summary>
+        public Vector3 FocusPoint(string key)
+        {
+            switch (key)
+            {
+                case "face": return head != null ? head.position : transform.position;
+                case "chest": return torso != null ? torso.position : transform.position;
+                default:
+                    if (Items.TryGetValue(key, out var it) && it != null)
+                    {
+                        var box = it.GetComponent<BoxCollider>();
+                        return box != null ? it.transform.TransformPoint(box.center) : it.transform.position;
+                    }
+                    return transform.TransformPoint(new Vector3(0.05f, 0.75f, 0.15f));
+            }
         }
 
         // ------------------------------------------------------------------
@@ -520,25 +553,26 @@ namespace MgSO4AR
         IEnumerator KickRoutine(int grade)
         {
             float amp = grade <= 0 ? 0f : grade == 1 ? 7f : grade == 2 ? 16f : 26f;
+            float p = Mathf.Max(0.5f, AppSettings.SimPace);   // slow pace: the whole test takes longer
             // 1a. lift at the hip first: the thigh rises with the leg still straight (heel leaves the bed)
             float t = 0f;
-            while (t < 0.4f)
+            while (t < 0.4f * p)
             {
                 t += Time.deltaTime;
-                kneeLift = KneeLiftDeg * Ease.InOutSine(t / 0.4f); shinBase = 0f;
+                kneeLift = KneeLiftDeg * Ease.InOutSine(t / (0.4f * p)); shinBase = 0f;
                 yield return null;
             }
             // 1b. the lower leg relaxes and hangs from the knee until the heel rests on the mattress again
             t = 0f;
             float hang = HangAngle(KneeLiftDeg) - HangAngle(0f);
-            while (t < 0.35f)
+            while (t < 0.35f * p)
             {
                 t += Time.deltaTime;
-                shinBase = hang * Ease.InOutSine(t / 0.35f);
+                shinBase = hang * Ease.InOutSine(t / (0.35f * p));
                 yield return null;
             }
             // 2. hammer tap
-            yield return new WaitForSeconds(0.2f);
+            yield return new WaitForSeconds(0.2f * p);
             // 3. reflex: quick extension of the lower leg, slower return
             if (amp > 0f)
             {
@@ -555,21 +589,25 @@ namespace MgSO4AR
                     }
                 kickAngle = 0f;
             }
-            yield return new WaitForSeconds(0.45f);
+            yield return new WaitForSeconds(0.45f * p);
             // 4. lower the leg back onto the bed
             t = 0f;
-            while (t < 0.5f)
+            while (t < 0.5f * p)
             {
                 t += Time.deltaTime;
-                float k = 1f - Ease.InOutSine(t / 0.5f);
+                float k = 1f - Ease.InOutSine(t / (0.5f * p));
                 kneeLift = KneeLiftDeg * k; shinBase = HangAngle(kneeLift) - HangAngle(0f);
                 yield return null;
             }
             kneeLift = 0f; shinBase = 0f;
         }
 
+        bool reduceMotion;
+        float nextSettingsRead;
+
         void Update()
         {
+            if (Time.time >= nextSettingsRead) { nextSettingsRead = Time.time + 0.5f; reduceMotion = AppSettings.ReduceMotion; }
             // breathing
             if (RespRate > 0.5f)
             {
@@ -661,8 +699,31 @@ namespace MgSO4AR
             }
 
             // alarm lamp
-            var lampColor = alarm && Mathf.Repeat(Time.time, 0.8f) < 0.4f ? new Color(1f, 0.15f, 0.15f) : new Color(0.3f, 0.1f, 0.1f);
+            // the lamp blinks like a real monitor alarm; steady red with Reduce motion
+            bool lampOn = alarm && (reduceMotion || Mathf.Repeat(Time.time, 0.8f) < 0.4f);
+            var lampColor = lampOn ? new Color(1f, 0.15f, 0.15f) : new Color(0.3f, 0.1f, 0.1f);
             Prim.SetColor(alarmLamp.material, lampColor);
+        }
+    }
+
+    /// <summary>Turns the ward's labels to the camera after every camera script has run this frame.</summary>
+    [DefaultExecutionOrder(1000)]
+    public class LabelFacer : MonoBehaviour
+    {
+        public readonly List<Transform> Items = new List<Transform>();
+
+        void LateUpdate()
+        {
+            var cam = CamRef.Get();
+            if (cam == null) return;
+            var ct = cam.transform;
+            foreach (var t in Items)
+            {
+                if (t == null || !t.gameObject.activeInHierarchy) continue;
+                var dir = t.position - ct.position;
+                if (dir.sqrMagnitude < 1e-8f) continue;
+                t.rotation = Quaternion.LookRotation(dir, ct.up);
+            }
         }
     }
 }

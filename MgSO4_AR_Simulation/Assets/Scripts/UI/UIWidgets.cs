@@ -76,7 +76,7 @@ namespace MgSO4AR
                 for (int k = 0; k < Buttons.Count; k++)
                 {
                     ((Image)Buttons[k].targetGraphic).color = k == i ? Theme.Navy : new Color(1, 1, 1, 0);
-                    Buttons[k].Label().color = k == i ? Color.white : Theme.SubText;
+                    Buttons[k].Label().color = k == i ? Theme.On(Theme.Navy) : Theme.SubText;
                 }
             }
         }
@@ -112,7 +112,7 @@ namespace MgSO4AR
                 BorderImg.color = on ? Theme.Primary : Theme.Border;
                 Mark.color = on ? Theme.Primary : Theme.Tint(Theme.SubText, 0.5f);
                 MarkFill.enabled = on;
-                MarkFill.color = Multi ? Color.white : Theme.Primary;
+                MarkFill.color = Multi ? Theme.On(Theme.Primary) : Theme.Primary;
                 if (Multi) Mark.sprite = on ? UIKit.Rounded : Widgets.Outline;
             }
 
@@ -142,7 +142,7 @@ namespace MgSO4AR
             var bg = UIKit.MakeImage(parent, Theme.Surface, true, "Option");
             var b = bg.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
-            var cb = b.colors; cb.pressedColor = new Color(0.92f, 0.95f, 0.97f); cb.disabledColor = Color.white; b.colors = cb;
+            var cb = b.colors; cb.pressedColor = Color.Lerp(Color.white, Theme.Primary, 0.12f); cb.disabledColor = Color.white; b.colors = cb;
             var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
             bg.gameObject.AddComponent<PressFx>();
             var h = bg.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -190,7 +190,7 @@ namespace MgSO4AR
             }
         }
 
-        public static Keypad MakeKeypad(Transform parent, string unit, Action<string> onSubmit, string submitLabel = "Check")
+        public static Keypad MakeKeypad(Transform parent, string unit, Action<string> onSubmit, string submitLabel = "Check answer")
         {
             var root = UIKit.NewRect("Keypad", parent);
             UIKit.VStack(root, 12, 0);
@@ -248,7 +248,7 @@ namespace MgSO4AR
             public void Init(Image f, Text p, float t) { fill = f; pct = p; target = t; StartCoroutine(Run()); }
             IEnumerator Run()
             {
-                float t = 0;
+                float t = AppSettings.ReduceMotion ? 1.2f : 0f;
                 while (t < 1.2f)
                 {
                     t += Time.deltaTime;

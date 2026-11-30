@@ -79,7 +79,7 @@ namespace MgSO4AR
             if (err == VuforiaInitError.NONE) return;
             Error = err.ToString();
             Debug.LogWarning("[MgSO4] Vuforia init error: " + Error);
-            if (ctl != null) ctl.OnVuforiaFailed("Vuforia AR is not available on this device (" + Error + ").");
+            if (ctl != null) ctl.OnVuforiaFailed(string.Format(L10n.T("Vuforia AR does not work on this phone ({0})."), Error));
         }
 
         static void OnStarted()
@@ -121,8 +121,8 @@ namespace MgSO4AR
         public override bool Available => VuforiaSession.CanUse(Ctl);
         public override Camera Cam => cam != null ? cam : Ctl.simCamera;
         public override bool IsTracking => tracked;
-        public override string Hint => !string.IsNullOrEmpty(VuforiaSession.Error) ? "Vuforia error: " + VuforiaSession.Error
-            : !VuforiaSession.Running ? "Starting AR camera..."
+        public override string Hint => !string.IsNullOrEmpty(VuforiaSession.Error) ? string.Format(L10n.T("Vuforia error: {0}"), VuforiaSession.Error)
+            : !VuforiaSession.Running ? "Starting the AR camera..."
             : tracked ? null : "Point the camera at the printed MgSO4 AR marker (18 cm wide).";
 
         public override void Enter(Ward w)
@@ -222,10 +222,10 @@ namespace MgSO4AR
         public override bool Available => !Unsupported && VuforiaSession.CanUse(Ctl);
         public override Camera Cam => cam != null ? cam : Ctl.simCamera;
         public override bool IsTracking => placed;
-        public override string Hint => !string.IsNullOrEmpty(VuforiaSession.Error) ? "Vuforia error: " + VuforiaSession.Error
-            : !VuforiaSession.Running ? "Starting AR camera..."
+        public override string Hint => !string.IsNullOrEmpty(VuforiaSession.Error) ? string.Format(L10n.T("Vuforia error: {0}"), VuforiaSession.Error)
+            : !VuforiaSession.Running ? "Starting the AR camera..."
             : placed ? null
-            : surfaceSeen ? "Surface found - tap the ring to place the patient's bed."
+            : surfaceSeen ? "Surface found. Tap the ring to place the patient's bed."
             : "Move the phone slowly over a table or the floor to find a surface.";
 
         public override void Enter(Ward w)
@@ -250,7 +250,7 @@ namespace MgSO4AR
             if (!supported)
             {
                 Unsupported = true;
-                Ctl.OnTrackingFailed(this, "This phone has no surface tracking (ARCore). Switched to Camera mode - you can also use the printed marker.");
+                Ctl.OnTrackingFailed(this, "This phone has no surface tracking (ARCore), so the app switched to Camera mode. You can also use the printed marker.");
                 return;
             }
             if (reticle == null)
@@ -302,7 +302,7 @@ namespace MgSO4AR
             ward.transform.localScale = Vector3.one * wardScale / Mathf.Max(1e-4f, parent != null ? parent.lossyScale.x : 1f);
             ward.SetVisible(true);
             placed = true;
-            Ctl.Toast("Placed. Pinch to resize - use the + / - buttons - Recenter to move it.", 4f);
+            Ctl.Toast("The bed is placed. Pinch or use + and - to resize. Tap Recenter to move it.", 4f);
             Haptics.Success();
             if (reticle != null) reticle.SetActive(false);
             if (finder != null) finder.enabled = false;

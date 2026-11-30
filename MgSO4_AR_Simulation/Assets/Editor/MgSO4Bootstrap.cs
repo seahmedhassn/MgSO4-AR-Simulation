@@ -13,7 +13,7 @@ using UnityEngine;
 
 public static class MgSO4Bootstrap
 {
-    static readonly string[] RequiredPackages = { "com.unity.ugui", "com.unity.inputsystem", "com.unity.xr.arfoundation", "com.unity.xr.arcore" };
+    static readonly string[] RequiredPackages = { "com.unity.ugui", "com.unity.inputsystem", "com.unity.xr.arfoundation", "com.unity.xr.arcore", "com.unity.localization" };
 
     public static void Run()
     {
@@ -49,6 +49,9 @@ public static class MgSO4Bootstrap
         bool arf = installed.Contains("com.unity.xr.arfoundation") && installed.Contains("com.unity.xr.arcore");
         Debug.Log("[MgSO4] AR Foundation + ARCore present: " + arf);
         Debug.Log("[MgSO4] Vuforia Engine present: " + vuforia);
+        // Localization pulls in Addressables; code that uses either sits behind L10N_PKG.
+        bool l10n = installed.Contains("com.unity.localization") && installed.Contains("com.unity.addressables");
+        Debug.Log("[MgSO4] Localization + Addressables present: " + l10n);
 
         foreach (var nbt in new[] { NamedBuildTarget.Android, NamedBuildTarget.Standalone })
         {
@@ -59,6 +62,8 @@ public static class MgSO4Bootstrap
             if (vuforia) defs.Add("VUFORIA_PRESENT");
             defs.Remove("ARF_PRESENT");
             if (arf) defs.Add("ARF_PRESENT");
+            defs.Remove("L10N_PKG");
+            if (l10n) defs.Add("L10N_PKG");
             PlayerSettings.SetScriptingDefineSymbols(nbt, string.Join(";", defs));
             Debug.Log("[MgSO4] defines " + nbt.TargetName + ": " + string.Join(";", defs));
         }
@@ -77,7 +82,7 @@ public static class MgSO4Bootstrap
 
     static System.Collections.Generic.HashSet<string> ListPackages()
     {
-        ListRequest list = Client.List(true, false);
+        ListRequest list = Client.List(true, true);   // include indirect deps (Addressables comes with Localization)
         Wait(list);
         var set = new System.Collections.Generic.HashSet<string>();
         if (list.Status == StatusCode.Success)

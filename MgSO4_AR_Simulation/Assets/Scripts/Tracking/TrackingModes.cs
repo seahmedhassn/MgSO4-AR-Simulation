@@ -41,11 +41,53 @@ namespace MgSO4AR
         public override Camera Cam => Ctl.simCamera;
         public static FreeOrbitMode Active;
 
-        /// <summary>Scripted camera (presentation recorder).</summary>
+        static readonly Vector3 DefaultTarget = new Vector3(0.05f, 0.75f, 0.15f);
+
+        // scripted camera move (step focus / replay): eased from the current view to the goal
+        bool flying;
+        float flyT, flyDur;
+        float fy0, fp0, fd0, fy1, fp1, fd1;
+        Vector3 ft0, ft1;
+
+        /// <summary>Scripted camera (presentation recorder). Cancels any running camera move.</summary>
         public void SetView(float yawDeg, float pitchDeg, float distance, Vector3 lookAt)
         {
+            flying = false;
             yaw = yawDeg; pitch = pitchDeg; dist = distance; target = lookAt;
         }
+
+        public void GetView(out float yawDeg, out float pitchDeg, out float distance, out Vector3 lookAt)
+        {
+            yawDeg = yaw; pitchDeg = pitch; distance = dist; lookAt = target;
+        }
+
+        /// <summary>Distance that fits the whole ~3 m ward on screen (portrait screens have a narrow horizontal FOV).</summary>
+        public float OverviewDistance
+        {
+            get
+            {
+                var cam = Ctl != null ? Ctl.simCamera : null;
+                if (cam == null) return 3.6f;
+                float halfW = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Max(0.3f, cam.aspect);
+                return Mathf.Clamp(1.75f / halfW, 3.6f, 8f);
+            }
+        }
+
+        /// <summary>Smooth camera move to a new view. A drag or pinch by the student cancels it.</summary>
+        public void FlyTo(float yawDeg, float pitchDeg, float distance, Vector3 lookAt, float duration)
+        {
+            // take the short way round
+            float dy = Mathf.DeltaAngle(yaw, yawDeg);
+            fy0 = yaw; fp0 = pitch; fd0 = dist; ft0 = target;
+            fy1 = yaw + dy; fp1 = Mathf.Clamp(pitchDeg, 5f, 80f); fd1 = Mathf.Clamp(distance, 1.2f, 9f); ft1 = lookAt;
+            flyDur = Mathf.Max(0.01f, duration);
+            flyT = 0f;
+            flying = duration > 0.01f;
+            if (!flying) { yaw = fy1; pitch = fp1; dist = fd1; target = ft1; }
+        }
+
+        /// <summary>Back to the overview of the whole bedside.</summary>
+        public void FlyHome(float duration) => FlyTo(195f, 30f, OverviewDistance, DefaultTarget, duration);
 
         public override void Enter(Ward ward)
         {
@@ -68,17 +110,17 @@ namespace MgSO4AR
         public override void Exit(Ward ward) { enabled = false; }
         public override bool Resize(float factor)
         {
+            flying = false;
             dist = Mathf.Clamp(dist / factor, 1.2f, 9f);
             return true;
         }
 
         public override void Recenter()
         {
+            flying = false;
             yaw = 195f; pitch = 30f;
-            // fit the ~3 m wide ward horizontally (portrait screens have a narrow horizontal FOV)
-            var cam = Ctl.simCamera;
-            float halfW = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Max(0.3f, cam.aspect);
-            dist = Mathf.Clamp(1.75f / halfW, 3.6f, 8f);
+            target = DefaultTarget;
+            dist = OverviewDistance;
         }
 
         void LateUpdate()
@@ -90,6 +132,7 @@ namespace MgSO4AR
                 if (lastPinch > 0) dist = Mathf.Clamp(dist * (lastPinch / Mathf.Max(1f, d)), 1.2f, 9f);
                 lastPinch = d;
                 dragging = false;
+                flying = false;
             }
             else
             {
@@ -99,6 +142,7 @@ namespace MgSO4AR
                 {
                     var delta = h - lastPos;
                     lastPos = h;
+                    if (delta.sqrMagnitude > 4f) flying = false;
                     float s = 180f / Mathf.Max(400f, Screen.width);
                     yaw += delta.x * s;
                     pitch = Mathf.Clamp(pitch - delta.y * s, 5f, 80f);
@@ -106,7 +150,15 @@ namespace MgSO4AR
                 else dragging = false;
             }
             float sc = PointerInput.Scroll;
-            if (Mathf.Abs(sc) > 0.01f) dist = Mathf.Clamp(dist * (1f - sc * 0.1f), 1.2f, 9f);
+            if (Mathf.Abs(sc) > 0.01f) { flying = false; dist = Mathf.Clamp(dist * (1f - sc * 0.1f), 1.2f, 9f); }
+            if (flying)
+            {
+                flyT += Time.deltaTime;
+                float k = Ease.InOutSine(Mathf.Clamp01(flyT / flyDur));
+                yaw = Mathf.Lerp(fy0, fy1, k); pitch = Mathf.Lerp(fp0, fp1, k); dist = Mathf.Lerp(fd0, fd1, k);
+                target = Vector3.Lerp(ft0, ft1, k);
+                if (flyT >= flyDur) flying = false;
+            }
 
             var cam = Ctl.simCamera.transform;
             var rot = Quaternion.Euler(pitch, yaw, 0);
@@ -180,7 +232,7 @@ namespace MgSO4AR
 #endif
             yield return null;
             var devices = WebCamTexture.devices;
-            if (devices == null || devices.Length == 0) { hint = "No camera found - use 3D view."; yield break; }
+            if (devices == null || devices.Length == 0) { hint = "No camera found. Use the 3D view."; yield break; }
             string name = devices[0].name;
             foreach (var d in devices) if (!d.isFrontFacing) { name = d.name; break; }
             tex = new WebCamTexture(name, 1280, 720, 30);
@@ -196,8 +248,8 @@ namespace MgSO4AR
             raw.raycastTarget = false;
             raw.texture = tex;
             raw.rectTransform.anchorMin = raw.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            hint = gyro ? "Hold the phone up and look around. Tap 'Recenter' to bring the ward in front of you."
-                        : "No gyroscope: drag to look around.";
+            hint = gyro ? "Hold the phone up and look around. Tap Recenter to bring the ward in front of you."
+                        : "This phone has no gyroscope. Drag to look around.";
             yield return new WaitForSeconds(0.4f);
             Recenter();
         }

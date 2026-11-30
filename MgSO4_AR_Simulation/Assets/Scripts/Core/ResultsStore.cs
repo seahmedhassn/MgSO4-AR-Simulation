@@ -21,7 +21,7 @@ namespace MgSO4AR
             get => PlayerPrefs.GetString("participant_group", "Training");
             set { PlayerPrefs.SetString("participant_group", value ?? "Training"); PlayerPrefs.Save(); }
         }
-        public static string Display => string.IsNullOrEmpty(Id) ? "Guest (no ID set)" : Id;
+        public static string Display => string.IsNullOrEmpty(Id) ? L10n.T("Guest, no ID set") : Id;
     }
 
     public class SessionRecord
@@ -73,6 +73,8 @@ namespace MgSO4AR
                             Esc(r.Timestamp), Esc(r.SessionId), Esc(r.ParticipantId), Esc(r.Group), Esc(s.StepId), Esc(s.Phase), Esc(s.Title),
                             s.Points.ToString("0.##", ci), s.MaxPoints.ToString("0.##", ci), s.Attempts.ToString(ci),
                             s.FirstTryCorrect ? "1" : "0", s.Seconds.ToString("0", ci)));
+                var task = StudyProgress.TaskFor(r.Activity);
+                if (task != null) StudyProgress.MarkDone(task);
             }
             catch (Exception e)
             {
@@ -132,6 +134,7 @@ namespace MgSO4AR
                 if (File.Exists(StepsCsv)) File.Delete(StepsCsv);
             }
             catch (Exception e) { Debug.LogWarning(e.Message); }
+            StudyProgress.ClearAll();
         }
 
         static List<string> ParseCsvLine(string line)
@@ -157,6 +160,107 @@ namespace MgSO4AR
             }
             res.Add(sb.ToString());
             return res;
+        }
+    }
+
+    /// <summary>
+    /// Study checklist on Home: when each task was first completed, per participant ID, and which
+    /// Learn topics were opened. Stored in PlayerPrefs on this phone.
+    /// </summary>
+    public static class StudyProgress
+    {
+        public const string Learn = "learn", Dose = "dose", PreTest = "pretest", Quiz = "quiz",
+            Practice = "practice", AR = "ar", Results = "results";
+        const string Registry = "progress_keys";
+
+        static string Who => string.IsNullOrEmpty(Participant.Id) ? "guest" : Participant.Id;
+        static string DoneKey(string task) => "done_" + task + "_" + Who;
+        static string ReadKey => "learn_read_" + Who;
+
+        /// <summary>Checklist task completed by a saved session of this activity (null = none).</summary>
+        public static string TaskFor(string activity)
+        {
+            switch (activity)
+            {
+                case "AR Scenario": return AR;
+                case "Dose Practice": return Dose;
+                case "Knowledge Pre-test": return PreTest;
+                case "Knowledge Post-test": return Quiz;
+                case "Knowledge Practice": return Practice;
+                default: return null;
+            }
+        }
+
+        /// <summary>Records the first completion time of a task (later completions keep the first time).</summary>
+        public static void MarkDone(string task)
+        {
+            if (DoneAt(task).HasValue) return;
+            Remember(DoneKey(task));
+            PlayerPrefs.SetString(DoneKey(task), DateTime.Now.ToString("o", CultureInfo.InvariantCulture));
+            PlayerPrefs.Save();
+        }
+
+        public static DateTime? DoneAt(string task)
+        {
+            var s = PlayerPrefs.GetString(DoneKey(task), "");
+            if (s.Length == 0) return null;
+            if (DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t)) return t;
+            return null;
+        }
+
+        public static bool IsDone(string task) => DoneAt(task).HasValue;
+
+        /// <summary>"14:05" for today, otherwise "28/11 14:05" (Western digits).</summary>
+        public static string TimeLabel(DateTime t)
+        {
+            var ci = CultureInfo.InvariantCulture;
+            return t.Date == DateTime.Now.Date ? t.ToString("HH:mm", ci) : t.ToString("dd/MM HH:mm", ci);
+        }
+
+        static HashSet<int> ReadSet()
+        {
+            var set = new HashSet<int>();
+            foreach (var p in PlayerPrefs.GetString(ReadKey, "").Split(','))
+                if (int.TryParse(p, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i)) set.Add(i);
+            return set;
+        }
+
+        public static int ReadCount(int total)
+        {
+            int n = 0;
+            foreach (var i in ReadSet()) if (i >= 0 && i < total) n++;
+            return n;
+        }
+
+        /// <summary>Marks a Learn topic as opened; all topics opened completes the Learn task.</summary>
+        public static void MarkRead(int index, int total)
+        {
+            var set = ReadSet();
+            if (set.Add(index))
+            {
+                Remember(ReadKey);
+                var parts = new List<string>();
+                foreach (var i in set) parts.Add(i.ToString(CultureInfo.InvariantCulture));
+                PlayerPrefs.SetString(ReadKey, string.Join(",", parts));
+                PlayerPrefs.Save();
+            }
+            if (ReadCount(total) >= total) MarkDone(Learn);
+        }
+
+        static void Remember(string key)
+        {
+            var all = PlayerPrefs.GetString(Registry, "");
+            if (("\n" + all + "\n").Contains("\n" + key + "\n")) return;
+            PlayerPrefs.SetString(Registry, all.Length == 0 ? key : all + "\n" + key);
+        }
+
+        /// <summary>Forgets every completion time and read topic (used when all results are deleted).</summary>
+        public static void ClearAll()
+        {
+            foreach (var k in PlayerPrefs.GetString(Registry, "").Split('\n'))
+                if (k.Length > 0) PlayerPrefs.DeleteKey(k);
+            PlayerPrefs.DeleteKey(Registry);
+            PlayerPrefs.Save();
         }
     }
 }

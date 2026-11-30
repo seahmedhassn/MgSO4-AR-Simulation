@@ -23,6 +23,10 @@ using UnityEngine.XR.Management;
 /// <summary>
 /// Generates the scenes, materials and player settings from code and builds the Android APK.
 /// Menu: "MgSO4 AR/..." - or command line: -executeMethod MgSO4Builder.BuildAndroid
+/// Two apps: the normal one (Bedside design, user can switch to Classic) and the Classic app
+/// (BuildAndroidClassic / BuildWindowsPreviewClassic: define UI_CLASSIC for that build only,
+/// id AppId + ".classic", name "MgSO4 AR Sim Classic"). With the environment variable
+/// MGSO4_VARIANT=classic, BuildAndroid and BuildWindowsPreview build the Classic app.
 /// </summary>
 public static class MgSO4Builder
 {
@@ -30,48 +34,117 @@ public static class MgSO4Builder
     const string ARScene = "Assets/Scenes/ARSim.unity";
     const string MarkerPath = "Assets/Resources/MgSO4_Marker.png";
     public const string AppId = "edu.mansoura.nursing.mgso4ar";
+    public const string ProductName = "MgSO4 AR Sim";
+    public const string ClassicSuffix = ".classic";
+    public const string ClassicProductName = "MgSO4 AR Sim Classic";
+    const string ClassicDefine = "UI_CLASSIC";
 
-    static string ApkPath => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/MgSO4_AR_Sim.apk"));
+    static string BuildsDir => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds"));
+    static string ApkPath => Path.Combine(BuildsDir, "MgSO4_AR_Sim.apk");
+    static string ClassicApkPath => Path.Combine(BuildsDir, "MgSO4_AR_Sim_Classic.apk");
+
+    static bool VariantIsClassic =>
+        string.Equals((Environment.GetEnvironmentVariable("MGSO4_VARIANT") ?? "").Trim(), "classic", StringComparison.OrdinalIgnoreCase);
 
     public static void BuildAndroid()
     {
-        int code = 1;
-        try
-        {
-            SetupProject();
-            code = Build() ? 0 : 1;
-        }
-        catch (Exception e) { Debug.LogException(e); }
-        EditorApplication.Exit(code);
+        if (VariantIsClassic) { Debug.Log("[MgSO4] MGSO4_VARIANT=classic -> BuildAndroidClassic"); BuildAndroidClassic(); return; }
+        RunAndExit(() => BuildAndroidVariant(false));
     }
+
+    /// <summary>The Classic app: original design only, its own id and name, installs next to the normal app.</summary>
+    public static void BuildAndroidClassic() => RunAndExit(() => BuildAndroidVariant(true));
 
     /// <summary>Windows build used only to preview the UI/3D on a desktop (3D and webcam modes).</summary>
     public static void BuildWindowsPreview()
     {
+        if (VariantIsClassic) { Debug.Log("[MgSO4] MGSO4_VARIANT=classic -> BuildWindowsPreviewClassic"); BuildWindowsPreviewClassic(); return; }
+        RunAndExit(() => BuildWindowsVariant(false));
+    }
+
+    public static void BuildWindowsPreviewClassic() => RunAndExit(() => BuildWindowsVariant(true));
+
+    static void RunAndExit(Func<bool> build)
+    {
         int code = 1;
+        try { code = build() ? 0 : 1; }
+        catch (Exception e) { Debug.LogException(e); }
+        EditorApplication.Exit(code);
+    }
+
+    static bool BuildAndroidVariant(bool classic)
+    {
+        SwitchTarget(BuildTargetGroup.Android, BuildTarget.Android);
+        SetupProject();
         try
         {
-            SetupProject();
+            ApplyVariant(classic);
+            return Build(classic ? ClassicApkPath : ApkPath, classic);
+        }
+        finally { ApplyVariant(false); AssetDatabase.SaveAssets(); }
+    }
+
+    static bool BuildWindowsVariant(bool classic)
+    {
+        SwitchTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+        SetupProject();
+        try
+        {
+            ApplyVariant(classic);
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 540;
             PlayerSettings.defaultScreenHeight = 960;
             PlayerSettings.resizableWindow = true;
-            var exe = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/WindowsPreview/MgSO4_AR_Sim.exe"));
+            var exe = classic ? Path.Combine(BuildsDir, "WindowsPreviewClassic/MgSO4_AR_Sim_Classic.exe")
+                              : Path.Combine(BuildsDir, "WindowsPreview/MgSO4_AR_Sim.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(exe));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { MenuScene, ARScene }, locationPathName = exe,
-                target = BuildTarget.StandaloneWindows64, targetGroup = BuildTargetGroup.Standalone, options = BuildOptions.None
+                target = BuildTarget.StandaloneWindows64, targetGroup = BuildTargetGroup.Standalone, options = BuildOptions.None,
+                extraScriptingDefines = classic ? new[] { ClassicDefine } : null
             });
-            Debug.Log($"[MgSO4] WINDOWS BUILD {report.summary.result} -> {exe}");
-            code = report.summary.result == BuildResult.Succeeded ? 0 : 1;
+            Debug.Log($"[MgSO4] WINDOWS BUILD{(classic ? " (classic)" : "")} {report.summary.result} -> {exe}");
+            return report.summary.result == BuildResult.Succeeded;
         }
-        catch (Exception e) { Debug.LogException(e); }
-        EditorApplication.Exit(code);
+        finally { ApplyVariant(false); AssetDatabase.SaveAssets(); }
+    }
+
+    static void SwitchTarget(BuildTargetGroup group, BuildTarget target)
+    {
+        if (EditorUserBuildSettings.activeBuildTarget != target)
+            EditorUserBuildSettings.SwitchActiveBuildTarget(group, target);
+    }
+
+    /// <summary>
+    /// Application id and product name of the variant. UI_CLASSIC is never stored in the player settings:
+    /// it is passed to the classic build only (BuildPlayerOptions.extraScriptingDefines), and removed here
+    /// in case an older run left it behind.
+    /// </summary>
+    static void ApplyVariant(bool classic)
+    {
+        string id = classic ? AppId + ClassicSuffix : AppId;
+        PlayerSettings.productName = classic ? ClassicProductName : ProductName;
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, id);
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, id);
+        foreach (var nbt in new[] { NamedBuildTarget.Android, NamedBuildTarget.Standalone })
+        {
+            var defs = PlayerSettings.GetScriptingDefineSymbols(nbt).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim()).ToList();
+            if (defs.Remove(ClassicDefine)) PlayerSettings.SetScriptingDefineSymbols(nbt, string.Join(";", defs));
+        }
+        Debug.Log($"[MgSO4] variant: {(classic ? "classic" : "normal")} id={id} name={PlayerSettings.productName}");
     }
 
     [MenuItem("MgSO4 AR/1. Set up scenes + settings")]
     public static void SetupProject()
     {
+#if L10N_PKG
+        // string tables + Addressables content first, so scenes and player pick them up
+        try { MgSO4Localization.Setup(); }
+        catch (Exception e) { Debug.LogError("[MgSO4] localization setup failed (the app falls back to the JSON files): " + e); }
+#else
+        Debug.LogWarning("[MgSO4] Localization package not installed (no L10N_PKG): the app reads Resources/Localization/*.json directly");
+#endif
         Directory.CreateDirectory("Assets/Scenes");
         Directory.CreateDirectory("Assets/Resources/SimMaterials");
         AssetDatabase.Refresh();
@@ -95,27 +168,32 @@ public static class MgSO4Builder
     [MenuItem("MgSO4 AR/2. Build Android APK")]
     public static void BuildFromMenu()
     {
-        SetupProject();
-        if (Build()) EditorUtility.RevealInFinder(ApkPath);
+        if (BuildAndroidVariant(false)) EditorUtility.RevealInFinder(ApkPath);
     }
 
-    static bool Build()
+    [MenuItem("MgSO4 AR/3. Build Android APK (Classic app)")]
+    public static void BuildClassicFromMenu()
     {
-        if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
-            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
+        if (BuildAndroidVariant(true)) EditorUtility.RevealInFinder(ClassicApkPath);
+    }
+
+    static bool Build(string apkPath, bool classic)
+    {
+        SwitchTarget(BuildTargetGroup.Android, BuildTarget.Android);
         EditorUserBuildSettings.buildAppBundle = false;
-        Directory.CreateDirectory(Path.GetDirectoryName(ApkPath));
+        Directory.CreateDirectory(Path.GetDirectoryName(apkPath));
         var opts = new BuildPlayerOptions
         {
             scenes = new[] { MenuScene, ARScene },
-            locationPathName = ApkPath,
+            locationPathName = apkPath,
             target = BuildTarget.Android,
             targetGroup = BuildTargetGroup.Android,
-            options = BuildOptions.None
+            options = BuildOptions.None,
+            extraScriptingDefines = classic ? new[] { ClassicDefine } : null
         };
         var report = BuildPipeline.BuildPlayer(opts);
         var s = report.summary;
-        Debug.Log($"[MgSO4] BUILD {s.result}: {s.totalSize / (1024f * 1024f):0.0} MB, errors {s.totalErrors}, warnings {s.totalWarnings}, time {s.totalTime} -> {ApkPath}");
+        Debug.Log($"[MgSO4] BUILD{(classic ? " (classic)" : "")} {s.result}: {s.totalSize / (1024f * 1024f):0.0} MB, errors {s.totalErrors}, warnings {s.totalWarnings}, time {s.totalTime} -> {apkPath}");
         return s.result == BuildResult.Succeeded;
     }
 
@@ -295,7 +373,7 @@ public static class MgSO4Builder
     static void ConfigurePlayer()
     {
         PlayerSettings.companyName = "Mansoura University Faculty of Nursing";
-        PlayerSettings.productName = "MgSO4 AR Sim";
+        PlayerSettings.productName = ProductName;
         PlayerSettings.bundleVersion = "1.0.0";
         PlayerSettings.Android.bundleVersionCode = 1;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);

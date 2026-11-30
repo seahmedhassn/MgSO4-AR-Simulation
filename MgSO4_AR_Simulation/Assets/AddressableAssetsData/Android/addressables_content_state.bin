@@ -1,0 +1,18 @@
+ACS@AddressablesContentState?Id‚Khttp://schemas.datacontract.org/2004/07/UnityEditor.AddressableAssets.Build	i)http://www.w3.org/2001/XMLSchema-instance	z3http://schemas.microsoft.com/2003/10/Serialization/@cachedBundles?Idˆ?Sizeˆ@CachedBundleState?Idˆ@bundleFileId?Idˆ˜{UnityEngine.AddressableAssets.Addressables.RuntimePath}/Android/localization-assets-shared_assets_all_93fc301b69674763cae09cc6f0706716.bundle@data.type˜a:AssetBundleRequestOptions?Idˆ	aXhttp://schemas.datacontract.org/2004/07/UnityEngine.ResourceManagement.ResourceProviders^AssetLoadMode™RequestedAssetAndDependencies^
+BundleName?Idˆ™ 75822d75cd9a05f9b43511c5afd14ef5^
+BundleSize‹Ùn^ChunkedTransfer…^"ClearOtherCachedVersionsWhenLoaded…^Crc^Hash?Idˆ^RedirectLimit‰ÿ^
+RetryCount^Timeout^UseCrcForCachedBundle…^!UseUnityWebRequestForLocalBundles…@CachedBundleState?Idˆ@bundleFileId?Idˆ	˜•{UnityEngine.AddressableAssets.Addressables.RuntimePath}/Android/c97b34bef77d76441636b619cb3e945f_monoscripts_0f60262e3d686519d4ad9eac920c7fec.bundle@data.type˜a:AssetBundleRequestOptions?Idˆ
+	aXhttp://schemas.datacontract.org/2004/07/UnityEngine.ResourceManagement.ResourceProviders^AssetLoadMode™RequestedAssetAndDependencies^
+BundleName?Idˆ™,c97b34bef77d76441636b619cb3e945f_monoscripts^
+BundleSize‹À^ChunkedTransfer…^"ClearOtherCachedVersionsWhenLoaded…^Crc‚?^Hash?Idˆ™ 0f60262e3d686519d4ad9eac920c7fec^RedirectLimit‰ÿ^
+RetryCount^Timeout^UseCrcForCachedBundle‡^!UseUnityWebRequestForLocalBundles…@CachedBundleState?Idˆ@bundleFileId?Idˆ˜ˆ{UnityEngine.AddressableAssets.Addressables.RuntimePath}/Android/localization-locales_assets_all_92d43ba96fac06ea2528c87849622088.bundle@data.type˜a:AssetBundleRequestOptions?Idˆ	aXhttp://schemas.datacontract.org/2004/07/UnityEngine.ResourceManagement.ResourceProviders^AssetLoadMode™RequestedAssetAndDependencies^
+BundleName?Idˆ™ 7cad948702cf65c5d868bd5e79405368^
+BundleSize‹4^ChunkedTransfer…^"ClearOtherCachedVersionsWhenLoaded…^Crc^Hash?Refˆ.nil†^RedirectLimit‰ÿ^
+RetryCount^Timeout^UseCrcForCachedBundle…^!UseUnityWebRequestForLocalBundles…@CachedBundleState?Idˆ@bundleFileId?Idˆ˜š{UnityEngine.AddressableAssets.Addressables.RuntimePath}/Android/localization-string-tables-english(en)_assets_all_6f1ba35fac190d06f051ee98974925e4.bundle@data.type˜a:AssetBundleRequestOptions?Idˆ	aXhttp://schemas.datacontract.org/2004/07/UnityEngine.ResourceManagement.ResourceProviders^AssetLoadMode™RequestedAssetAndDependencies^
+BundleName?Idˆ™ 2f492ec8f450d199bc605f592f360456^
+BundleSize‹ƒn^ChunkedTransfer…^"ClearOtherCachedVersionsWhenLoaded…^Crc^Hash?Refˆ.nil†^RedirectLimit‰ÿ^
+RetryCount^Timeout^UseCrcForCachedBundle…^!UseUnityWebRequestForLocalBundles…@CachedBundleState?Idˆ@bundleFileId?Idˆ˜™{UnityEngine.AddressableAssets.Addressables.RuntimePath}/Android/localization-string-tables-arabic(ar)_assets_all_635d1fc6574b03484ae53ccdc0b3cb3b.bundle@data.type˜a:AssetBundleRequestOptions?Idˆ	aXhttp://schemas.datacontract.org/2004/07/UnityEngine.ResourceManagement.ResourceProviders^AssetLoadMode™RequestedAssetAndDependencies^
+BundleName?Idˆ™ fc2fca98bac6ace7928b2d5ea330a91f^
+BundleSize‹Vy^ChunkedTransfer…^"ClearOtherCachedVersionsWhenLoaded…^Crc^Hash?Refˆ.nil†^RedirectLimit‰ÿ^
+RetryCount^Timeout^UseCrcForCachedBundle…^!UseUnityWebRequestForLocalBundles…@cachedInfos?Idˆ?Size€@editorVersion?Idˆ™
+6000.6.5f1@playerVersion?Idˆ™1.0.0@remoteCatalogLoadPath?Refˆ.nil†@typeTreeHashes?Idˆ?Size€	a3http://schemas.datacontract.org/2004/07/UnityEngine

@@ -44,7 +44,7 @@ namespace MgSO4AR
         public override bool IsTracking => placed;
         public override string Hint => placed ? null
             : starting ? status
-            : surfaceSeen ? "Surface found - tap the ring to place the patient's bed."
+            : surfaceSeen ? "Surface found. Tap the ring to place the patient's bed."
             : "Move the phone slowly over a table or the floor to find a surface.";
 
         // ------------------------------------------------------------------ support probe
@@ -119,7 +119,7 @@ namespace MgSO4AR
             Supported = false;
             starting = false;
             DeinitXR();
-            Ctl.OnTrackingFailed(this, msg + " Using marker / camera mode instead.");
+            Ctl.OnTrackingFailed(this, L10n.T(msg) + " " + L10n.T("Switching to marker or camera mode."));
         }
 
         void BuildRig()
@@ -226,7 +226,7 @@ namespace MgSO4AR
             ward.SetVisible(true);
             placed = true;
             reticle.SetActive(false);
-            Ctl.Toast("Placed at a hands-on size. Step back to see the whole bedside; pinch or + / - to resize.", 4.5f);
+            Ctl.Toast("The bed is placed at a hands-on size. Step back to see the whole bedside. Pinch or use + and - to resize.", 4.5f);
             Haptics.Success();
         }
 

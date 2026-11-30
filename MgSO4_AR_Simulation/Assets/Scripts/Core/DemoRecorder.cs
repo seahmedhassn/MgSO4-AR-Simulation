@@ -40,7 +40,7 @@ namespace MgSO4AR
             Directory.CreateDirectory(frameDir);
             Directory.CreateDirectory(shotDir);
             foreach (var f in Directory.GetFiles(frameDir, "*.jpg")) { try { File.Delete(f); } catch { } }
-            PlayerPrefs.SetString("tracking_mode_user", "3D");
+            PlayerPrefs.SetString(AppSettings.KeyARMode, "3D");   // "tracking_mode_user": always the 3D view
             BuildOverlay();
             StartCoroutine(CaptureLoop());
             StartCoroutine(Script());
@@ -240,20 +240,63 @@ namespace MgSO4AR
                 yield return Wait(2.0f);
                 Shot("09_explorer");
             }
-            // closing wide shot of the whole bedside
+            // closing wide shot of the whole bedside, held for 1.5 s
             if (ward != null) ward.SetLabelsVisible(true);
             if (orbit != null) yield return Orbit(orbit, 200f, 28f, 3.2f, 160f, 32f, 4.4f, new Vector3(-0.55f, 0.95f, 0.2f), new Vector3(0.05f, 0.75f, 0.15f), 4.0f);
-            yield return Wait(1.5f);
             Shot("10_overview");
-            yield return Wait(0.5f);
+            yield return Wait(1.5f);
+
+            // 1 s fade to the theme background with the closing card, held for 2 s, then stop
+            yield return ClosingCard(1.0f);
+            Shot("11_closing");
+            yield return Wait(2.0f);
             recording = false;
             yield return null;
             File.WriteAllText(Path.Combine(frameDir, "done.txt"), frame + " frames @ " + Fps + " fps");
             Application.Quit();
         }
 
+        /// <summary>
+        /// Closing card: the screen fades to the theme background, with the app name and the faculty.
+        /// Drawn on its own overlay canvas above everything (the tap indicators included).
+        /// </summary>
+        IEnumerator ClosingCard(float fade)
+        {
+            var go = new GameObject("DemoClosingCard");
+            DontDestroyOnLoad(go);
+            var c = go.AddComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            c.sortingOrder = 1000;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080, 1920);
+            scaler.matchWidthOrHeight = 0.5f;
+            var group = go.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+            var bg = UIKit.MakeImage(go.transform, Theme.Bg, false, "Bg");
+            UIKit.Stretch(bg.rectTransform);
+            bg.raycastTarget = false;
+            var col = UIKit.NewRect("Card", go.transform);
+            UIKit.Anchor(col, new Vector2(0.08f, 0.5f), new Vector2(0.92f, 0.5f), new Vector2(0, -170), new Vector2(0, 170));
+            UIKit.VStack(col, 22, 0, TextAnchor.MiddleCenter);
+            UIKit.MakeText(col, "MgSO4 AR Sim", 64, Theme.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+            UIKit.MakeText(col, "Faculty of Nursing, Mansoura University", 34, Theme.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+            float t = 0f;
+            while (t < fade)
+            {
+                t += Time.deltaTime;
+                group.alpha = Ease.InOutSine(Mathf.Clamp01(t / fade));
+                yield return null;
+            }
+            group.alpha = 1f;
+        }
+
+        /// <summary>Camera move from the current view (whatever the step's own camera move left) to the given view.</summary>
         IEnumerator Orbit(FreeOrbitMode o, float y0, float p0, float d0, float y1, float p1, float d1, Vector3 t0, Vector3 t1, float dur)
         {
+            o.GetView(out y0, out p0, out d0, out t0);   // start where the camera is, so there is no jump cut
+            y1 = y0 + Mathf.DeltaAngle(y0, y1);
             float t = 0;
             while (t < dur)
             {

@@ -56,6 +56,12 @@ namespace MgSO4AR
 
         IEnumerator Run()
         {
+            if (AppSettings.ReduceMotion)
+            {
+                cg.alpha = 1f;
+                transform.localScale = Vector3.one;
+                yield break;
+            }
             cg.alpha = 0f;
             transform.localScale = Vector3.one * FromScale;
             float t = -Delay;
@@ -76,7 +82,7 @@ namespace MgSO4AR
     public class PressFx : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
         float target = 1f, current = 1f;
-        public void OnPointerDown(PointerEventData e) { target = 0.955f; Haptics.Tap(); Ripple(e); }
+        public void OnPointerDown(PointerEventData e) { target = 0.955f; Haptics.Tap(); UISound.Click(); if (!AppSettings.ReduceMotion) Ripple(e); }
 
         // Material-style touch ripple: a soft circle grows from the exact touch point, clipped to the button.
         RectTransform clip;
@@ -152,6 +158,12 @@ namespace MgSO4AR
         }
         void Update()
         {
+            if (AppSettings.ReduceMotion)
+            {
+                // no idle decorative motion
+                if (transform.localScale != Vector3.one) transform.localScale = Vector3.one;
+                return;
+            }
             float m = MotionReactive ? MotionSense.Intensity : 0f;
             phase += Time.deltaTime * Speed * (1f + 1.8f * m);
             float amp = MotionOnly ? Amount * m : Amount * (1f + 5f * m);
@@ -226,6 +238,13 @@ namespace MgSO4AR
 
         void Update()
         {
+            if (AppSettings.ReduceMotion)
+            {
+                // a still trace: no scrolling and no reaction to phone movement
+                float g = MotionOnly ? 0f : 1f;
+                if (!Mathf.Approximately(g, motionGain)) { motionGain = g; SetVerticesDirty(); }
+                return;
+            }
             float m = MotionReactive ? MotionSense.Intensity : 0f;
             motionGain = MotionOnly ? Mathf.Clamp01(m * 1.4f) : 1f + 0.9f * m;
             phase += Time.deltaTime * Speed * (1f + 1.2f * m);
@@ -279,7 +298,7 @@ namespace MgSO4AR
         }
         IEnumerator Run(Text t, float to, string format, float duration)
         {
-            float tt = 0;
+            float tt = AppSettings.ReduceMotion ? duration : 0f;
             while (tt < duration)
             {
                 tt += Time.deltaTime;
@@ -314,7 +333,7 @@ namespace MgSO4AR
 
         void Update()
         {
-            current = Mathf.Lerp(current, target, 1f - Mathf.Exp(-Time.deltaTime * 6f));
+            current = AppSettings.ReduceMotion ? target : Mathf.Lerp(current, target, 1f - Mathf.Exp(-Time.deltaTime * 6f));
             fill.anchorMax = new Vector2(current, 1);
         }
     }
@@ -333,7 +352,7 @@ namespace MgSO4AR
             a.rt = r;
             a.fromMin = r.anchorMin; a.fromMax = r.anchorMax;
             a.toMin = min; a.toMax = max;
-            a.dur = duration; a.t = 0f;
+            a.dur = AppSettings.ReduceMotion ? Mathf.Min(duration, 0.12f) : duration; a.t = 0f;
         }
 
         void Update()
@@ -357,7 +376,9 @@ namespace MgSO4AR
             shown = true;
             var root = UIKit.MakeImage(canvas.transform, Color.white, false, "Splash");
             UIKit.Stretch(root.rectTransform);
-            UIGradient.On(root, Theme.Primary, Theme.Blue);
+            // Classic: the original teal-to-blue gradient. Bedside: the dark monitor panel.
+            if (Theme.IsClassic) UIGradient.On(root, Theme.Primary, Theme.Blue);
+            else root.color = Theme.MonitorBg;
             root.gameObject.AddComponent<Splash>().Build(root.rectTransform);
         }
 
@@ -378,11 +399,11 @@ namespace MgSO4AR
             ecgGo.anchorMin = new Vector2(0, 0.42f); ecgGo.anchorMax = new Vector2(1, 0.50f);
             ecgGo.offsetMin = ecgGo.offsetMax = Vector2.zero;
             var ecg = ecgGo.gameObject.AddComponent<EcgGraphic>();
-            ecg.color = new Color(1, 1, 1, 0.9f); ecg.Thickness = 6; ecg.Bpm = 90; ecg.raycastTarget = false; ecg.MotionReactive = true; ecg.MotionOnly = true;
+            ecg.color = Theme.IsClassic ? new Color(1, 1, 1, 0.9f) : Theme.VitalGreen; ecg.Thickness = 6; ecg.Bpm = 90; ecg.raycastTarget = false; ecg.MotionReactive = true; ecg.MotionOnly = true;
 
             var title = UIKit.MakeText(root, "MgSO4 AR Sim", 78, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
             UIKit.Anchor(title.rectTransform, new Vector2(0, 0.3f), new Vector2(1, 0.38f), Vector2.zero, Vector2.zero);
-            var sub = UIKit.MakeText(root, "NURSING EDUCATION AR SIMULATOR", 30, new Color(1, 1, 1, 0.88f), FontStyle.Bold, TextAnchor.MiddleCenter);
+            var sub = UIKit.MakeText(root, "Nursing education AR simulator", 30, new Color(1, 1, 1, 0.88f), FontStyle.Normal, TextAnchor.MiddleCenter);
             UIKit.Anchor(sub.rectTransform, new Vector2(0, 0.25f), new Vector2(1, 0.3f), Vector2.zero, Vector2.zero);
             var foot = UIKit.NewRect("Footer", root);
             UIKit.Anchor(foot, new Vector2(0.08f, 0.05f), new Vector2(0.92f, 0.13f), Vector2.zero, Vector2.zero);
@@ -406,8 +427,8 @@ namespace MgSO4AR
             yield return new WaitForSeconds(0.35f);
             Haptics.Heartbeat(0.25f);
             yield return new WaitForSeconds(1.55f);
-            float t = 0;
-            while (t < 0.45f) { t += Time.deltaTime; cg.alpha = 1f - Ease.OutCubic(t / 0.45f); yield return null; }
+            float t = 0, fade = AppSettings.ReduceMotion ? 0.15f : 0.45f;
+            while (t < fade) { t += Time.deltaTime; cg.alpha = 1f - Ease.OutCubic(t / fade); yield return null; }
             Destroy(gameObject);
         }
     }
@@ -440,8 +461,9 @@ namespace MgSO4AR
         public static void In(RectTransform r, int dir, float startOffset = float.NaN)
         {
             var p = Get(r);
-            p.from = float.IsNaN(startOffset) ? dir * p.Width * 0.45f : startOffset;
-            p.to = 0; p.a0 = 0.15f; p.a1 = 1f; p.dur = 0.32f; p.done = null;
+            bool rm = AppSettings.ReduceMotion;
+            p.from = float.IsNaN(startOffset) ? dir * p.Width * (rm ? 0.08f : 0.45f) : startOffset;
+            p.to = 0; p.a0 = rm ? 0.4f : 0.15f; p.a1 = 1f; p.dur = rm ? 0.12f : 0.32f; p.done = null;
             p.Begin();
         }
 
@@ -449,7 +471,7 @@ namespace MgSO4AR
         public static void Out(RectTransform r, int dir, System.Action onDone)
         {
             var p = Get(r);
-            p.from = r.anchoredPosition.x; p.to = dir * p.Width; p.a0 = p.cg.alpha; p.a1 = 0.2f; p.dur = 0.18f; p.done = onDone;
+            p.from = r.anchoredPosition.x; p.to = dir * p.Width; p.a0 = p.cg.alpha; p.a1 = 0.2f; p.dur = AppSettings.ReduceMotion ? 0.08f : 0.18f; p.done = onDone;
             p.Begin();
         }
 
@@ -457,7 +479,7 @@ namespace MgSO4AR
         public static void Settle(RectTransform r)
         {
             var p = Get(r);
-            p.from = r.anchoredPosition.x; p.to = 0; p.a0 = p.cg.alpha; p.a1 = 1f; p.dur = 0.22f; p.done = null;
+            p.from = r.anchoredPosition.x; p.to = 0; p.a0 = p.cg.alpha; p.a1 = 1f; p.dur = AppSettings.ReduceMotion ? 0.1f : 0.22f; p.done = null;
             p.Begin();
         }
 

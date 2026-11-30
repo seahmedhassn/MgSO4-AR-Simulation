@@ -7,45 +7,177 @@ using UnityEngine.UI;
 
 namespace MgSO4AR
 {
-    /// <summary>Clinical light design system (teal/blue medical palette).</summary>
+    /// <summary>
+    /// Colour tokens. Two designs chosen at runtime (AppSettings.ClassicDesign): Bedside (DESIGN.md)
+    /// and Classic (the original teal/blue medical palette), each with a light and a dark variant.
+    /// Theme.Mode = "light" | "dark" | "auto" (auto follows Android night mode). Apply() re-reads both
+    /// settings and swaps every colour; Changed fires when the effective palette changed. Colours are
+    /// read when an element is built, so open pages rebuild themselves on Theme.Changed.
+    /// </summary>
     public static class Theme
     {
-        public static readonly Color Bg = Hex("F2F6FA");          // app background
-        public static readonly Color Panel = Hex("FFFFFF");       // sheets / nav bar
-        public static readonly Color Card = Hex("F6F9FC");        // list rows / options
-        public static readonly Color CardLight = Hex("EAF2F7");
-        public static readonly Color Surface = Hex("FFFFFF");     // elevated cards
-        public static readonly Color Border = Hex("DCE7EF");
-        public static readonly Color Primary = Hex("0EA5A0");     // medical teal
-        public static readonly Color PrimaryDark = Hex("0B7F7B");
-        public static readonly Color Blue = Hex("2F80ED");
-        public static readonly Color Accent = Hex("F5A524");
-        public static readonly Color AccentText = Hex("B86E00");
-        public static readonly Color Danger = Hex("E5484D");
-        public static readonly Color Success = Hex("1FAA6B");
-        public static readonly Color Info = Hex("2F80ED");
-        public static readonly Color Purple = Hex("7C5CE0");
-        public static readonly Color Orange = Hex("F07C2E");
-        public static readonly Color Text = Hex("0E2233");
-        public static readonly Color SubText = Hex("5E7184");
-        public static readonly Color Neutral = Hex("E6EEF4");     // secondary buttons (dark text)
-        public static readonly Color Navy = Hex("12304D");        // primary dark actions (Submit)
-        public static readonly Color VitalGreen = Hex("3BE37A"), VitalRed = Hex("FF6B5B"), VitalCyan = Hex("4AD8FF"), VitalYellow = Hex("FFD24A");
-        public static readonly Color Highlight = Hex("FFE14D");
-        public static readonly Color Hud = new Color(0.04f, 0.10f, 0.16f, 0.80f);   // dark glass over camera
-        public static readonly Color HudButton = new Color(1f, 1f, 1f, 0.14f);
-        public static readonly Color SuccessBg = Hex("E3F6EC"), DangerBg = Hex("FDE9EA"), WarnBg = Hex("FFF4DE"), InfoBg = Hex("E7F0FD");
+        public static event Action Changed;
+        public const string ModeKey = "theme_mode";
 
+        public static Color Bg, Panel, Card, CardLight, Surface, Border, Primary, PrimaryDark, Blue, Accent, AccentText,
+            Danger, Success, Info, Purple, Orange, Text, SubText, Neutral, Navy,
+            VitalGreen, VitalRed, VitalCyan, VitalYellow, Highlight, Hud, HudButton,
+            SuccessBg, DangerBg, WarnBg, InfoBg,
+            Amber, Alert, MonitorBg, Hairline, Green;
+
+        /// <summary>Dark ink of the current design (readable on light fills in both themes).</summary>
+        public static Color Ink;
+
+        public static bool IsDark { get; private set; }
+        public static bool IsClassic { get; private set; }
+
+        /// <summary>"light", "dark" or "auto" (default). Setting it saves and applies the theme.</summary>
+        public static string Mode
+        {
+            get
+            {
+                string m = "auto";
+                try { m = PlayerPrefs.GetString(ModeKey, "auto"); } catch { }
+                return m == "light" || m == "dark" ? m : "auto";
+            }
+            set
+            {
+                string m = value == "light" || value == "dark" ? value : "auto";
+                PlayerPrefs.SetString(ModeKey, m);
+                PlayerPrefs.Save();
+                Apply();
+            }
+        }
+
+        static bool applied;
+        static Theme() { Apply(); }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Boot()
+        {
+            Apply();
+            AppSettings.Changed -= Apply;
+            AppSettings.Changed += Apply;
+        }
+
+        /// <summary>Re-reads Mode and AppSettings.ClassicDesign and swaps every colour.</summary>
+        public static void Apply()
+        {
+            bool classic = false, dark = false;
+            try
+            {
+                classic = AppSettings.ClassicDesign;
+                string m = Mode;
+                dark = m == "dark" || (m == "auto" && SystemNightMode());
+            }
+            catch (Exception e) { Debug.LogWarning("[Theme] " + e.Message); }
+            bool changed = !applied || classic != IsClassic || dark != IsDark;
+            applied = true;
+            IsClassic = classic; IsDark = dark;
+            if (classic) { if (dark) ClassicDark(); else ClassicLight(); }
+            else { if (dark) BedsideDark(); else BedsideLight(); }
+            Hud = new Color(0.04f, 0.10f, 0.16f, 0.80f);       // dark glass over the camera
+            HudButton = new Color(1f, 1f, 1f, 0.14f);
+            Alert = Danger;
+            Hairline = Border;
+            if (changed) Changed?.Invoke();
+        }
+
+        /// <summary>Called when the app regains focus: picks up a changed system night mode.</summary>
+        public static void OnFocus()
+        {
+            if (Mode == "auto") Apply();
+        }
+
+        /// <summary>Android night mode (Configuration.uiMode &amp; UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES).</summary>
+        public static bool SystemNightMode()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = unity.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var res = activity.Call<AndroidJavaObject>("getResources"))
+                using (var cfg = res.Call<AndroidJavaObject>("getConfiguration"))
+                {
+                    int ui = cfg.Get<int>("uiMode");
+                    return (ui & 0x30) == 0x20;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[Theme] night mode: " + e.Message); return false; }
+#else
+            return false;
+#endif
+        }
+
+        // ---------- palettes ----------
+        static void BedsideLight()
+        {
+            Bg = Hex("EEF4F5"); Panel = Hex("FFFFFF"); Card = Hex("F5F9FA"); CardLight = Hex("E7EFF1"); Surface = Hex("FFFFFF");
+            Border = Hex("D8E3E7"); Primary = Hex("0C8A80"); PrimaryDark = Hex("096E66"); Blue = Hex("2B78B8");
+            Accent = Hex("E0851C"); AccentText = Hex("A85F0E"); Danger = Hex("D2453F"); Success = Hex("23A866");
+            Info = Hex("2B78B8"); Purple = Hex("6D5BC4"); Orange = Hex("E0851C"); Text = Hex("13324A"); SubText = Hex("5B7285");
+            Neutral = Hex("E3ECEF"); Navy = Hex("13324A");
+            VitalGreen = Hex("3CCB84"); VitalRed = Hex("EE6A63"); VitalCyan = Hex("5FD4E8"); VitalYellow = Hex("F0A13C");
+            Highlight = Hex("F6D365");
+            SuccessBg = Hex("E2F4EA"); DangerBg = Hex("FBE8E7"); WarnBg = Hex("FCF0E0"); InfoBg = Hex("E5EFF7");
+            Amber = Hex("E0851C"); MonitorBg = Hex("0C1922"); Green = Hex("23A866"); Ink = Hex("13324A");
+        }
+
+        static void BedsideDark()
+        {
+            Bg = Hex("0C1922"); Panel = Hex("13242F"); Card = Hex("1A303D"); CardLight = Hex("1A303D"); Surface = Hex("13242F");
+            Border = Hex("24404F"); Primary = Hex("2DB5A9"); PrimaryDark = Hex("22948A"); Blue = Hex("5AA3D9");
+            Accent = Hex("F0A13C"); AccentText = Hex("F0A13C"); Danger = Hex("EE6A63"); Success = Hex("3CCB84");
+            Info = Hex("5AA3D9"); Purple = Hex("9A8AE6"); Orange = Hex("F0A13C"); Text = Hex("E2EDF1"); SubText = Hex("93A8B5");
+            Neutral = Hex("1F3846"); Navy = Hex("2A4C5E");
+            VitalGreen = Hex("3CCB84"); VitalRed = Hex("EE6A63"); VitalCyan = Hex("5FD4E8"); VitalYellow = Hex("F0A13C");
+            Highlight = Hex("F6D365");
+            SuccessBg = Hex("153A2B"); DangerBg = Hex("3A1E22"); WarnBg = Hex("3A2C17"); InfoBg = Hex("15304A");
+            Amber = Hex("F0A13C"); MonitorBg = Hex("0C1922"); Green = Hex("3CCB84"); Ink = Hex("13324A");
+        }
+
+        /// <summary>The original light palette, unchanged.</summary>
+        static void ClassicLight()
+        {
+            Bg = Hex("F2F6FA"); Panel = Hex("FFFFFF"); Card = Hex("F6F9FC"); CardLight = Hex("EAF2F7"); Surface = Hex("FFFFFF");
+            Border = Hex("DCE7EF"); Primary = Hex("0EA5A0"); PrimaryDark = Hex("0B7F7B"); Blue = Hex("2F80ED");
+            Accent = Hex("F5A524"); AccentText = Hex("B86E00"); Danger = Hex("E5484D"); Success = Hex("1FAA6B");
+            Info = Hex("2F80ED"); Purple = Hex("7C5CE0"); Orange = Hex("F07C2E"); Text = Hex("0E2233"); SubText = Hex("5E7184");
+            Neutral = Hex("E6EEF4"); Navy = Hex("12304D");
+            VitalGreen = Hex("3BE37A"); VitalRed = Hex("FF6B5B"); VitalCyan = Hex("4AD8FF"); VitalYellow = Hex("FFD24A");
+            Highlight = Hex("FFE14D");
+            SuccessBg = Hex("E3F6EC"); DangerBg = Hex("FDE9EA"); WarnBg = Hex("FFF4DE"); InfoBg = Hex("E7F0FD");
+            Amber = Hex("F5A524"); MonitorBg = Hex("0A1A26"); Green = Hex("1FAA6B"); Ink = Hex("0E2233");
+        }
+
+        /// <summary>Dark variant derived from the original palette (same hues, night surfaces).</summary>
+        static void ClassicDark()
+        {
+            Bg = Hex("0F1A24"); Panel = Hex("16232F"); Card = Hex("1B2A37"); CardLight = Hex("213242"); Surface = Hex("182736");
+            Border = Hex("2A3C4C"); Primary = Hex("2CC2BC"); PrimaryDark = Hex("1FA19C"); Blue = Hex("5B9DF2");
+            Accent = Hex("F5B547"); AccentText = Hex("F5B547"); Danger = Hex("F06A6E"); Success = Hex("3CC98A");
+            Info = Hex("5B9DF2"); Purple = Hex("9C84F0"); Orange = Hex("F59A5A"); Text = Hex("E6EEF5"); SubText = Hex("9AACBC");
+            Neutral = Hex("26384A"); Navy = Hex("2E5579");
+            VitalGreen = Hex("3BE37A"); VitalRed = Hex("FF6B5B"); VitalCyan = Hex("4AD8FF"); VitalYellow = Hex("FFD24A");
+            Highlight = Hex("FFE14D");
+            SuccessBg = Hex("173A2C"); DangerBg = Hex("3E1F24"); WarnBg = Hex("3D3220"); InfoBg = Hex("1B2E4A");
+            Amber = Hex("F5B547"); MonitorBg = Hex("0A1A26"); Green = Hex("3CC98A"); Ink = Hex("0E2233");
+        }
+
+        /// <summary>Parses "RRGGBB", "#RRGGBB" or "RRGGBBAA".</summary>
         public static Color Hex(string h)
         {
-            ColorUtility.TryParseHtmlString("#" + h, out var c);
-            return c;
+            if (string.IsNullOrEmpty(h)) return Color.magenta;
+            if (h[0] != '#') h = "#" + h;
+            return ColorUtility.TryParseHtmlString(h, out var c) ? c : Color.magenta;
         }
         public static string Html(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
-        public static float Luma(Color c) => (0.299f * c.r + 0.587f * c.g + 0.114f * c.b) * c.a + (1f - c.a) * 0.9f;
+        public static float Luma(Color c) => (0.299f * c.r + 0.587f * c.g + 0.114f * c.b) * c.a + (1f - c.a) * (IsDark ? 0.1f : 0.9f);
         /// <summary>Readable text colour for a given background.</summary>
-        public static Color On(Color bg) => Luma(bg) > 0.62f ? Text : Color.white;
-        public static Color Tint(Color c, float k) => Color.Lerp(Color.white, c, k);
+        public static Color On(Color bg) => Luma(bg) > 0.62f ? Ink : (IsDark ? Text : Color.white);
+        /// <summary>Soft tint of a colour over the surface (white in light themes, the dark surface in dark themes).</summary>
+        public static Color Tint(Color c, float k) => Color.Lerp(IsDark ? Surface : Color.white, c, k);
     }
 
     /// <summary>Builds uGUI elements from code so the whole app is data-driven and needs no prefabs.</summary>
@@ -142,6 +274,7 @@ namespace MgSO4AR
         /// <summary>Adds a soft drop shadow behind an element that lives in a layout group.</summary>
         public static RectTransform WithShadow(RectTransform inner, float alpha = 0.10f, float spread = 22, float drop = 8)
         {
+            if (Theme.IsDark) return inner;          // shadows only on the light theme
             var parent = inner.parent;
             int idx = inner.GetSiblingIndex();
             var wrap = NewRect("Shadowed", parent);
@@ -311,7 +444,7 @@ namespace MgSO4AR
             FontStyle style = FontStyle.Normal, TextAnchor align = TextAnchor.UpperLeft)
         {
             var rt = NewRect("Text", parent);
-            var t = rt.gameObject.AddComponent<Text>();
+            var t = rt.gameObject.AddComponent<LText>();
             t.font = style == FontStyle.Bold || style == FontStyle.BoldAndItalic ? FontBold : Font;
             t.fontSize = size;
             t.color = color ?? Theme.Text;
@@ -367,6 +500,7 @@ namespace MgSO4AR
                 LE(img, 104);
                 t.font = Font;
                 t.fontStyle = FontStyle.Normal;
+                (t as LText)?.Refresh();
             }
             return b;
         }
@@ -379,14 +513,14 @@ namespace MgSO4AR
             if (t != null) t.color = Theme.On(c);
         }
 
-        /// <summary>Menu tile: white card, tinted icon badge, title, description, chevron.</summary>
+        /// <summary>Menu tile: surface card, tinted icon badge, title, description, chevron.</summary>
         public static Button MakeTile(Transform parent, string title, string desc, Color accent, Action onClick, string icon = "info")
         {
             var img = MakeImage(parent, Theme.Surface, true, "Tile");
             var b = img.gameObject.AddComponent<Button>();
             b.targetGraphic = img;
             var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
-            var cb = b.colors; cb.pressedColor = new Color(0.93f, 0.96f, 0.98f); b.colors = cb;
+            var cb = b.colors; cb.pressedColor = Color.Lerp(Color.white, Theme.Primary, 0.10f); b.colors = cb;
             b.onClick.AddListener(() => onClick());
             img.gameObject.AddComponent<PressFx>();
             var h = img.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -451,11 +585,19 @@ namespace MgSO4AR
         {
             var img = MakeImage(parent, Theme.CardLight, true, "Input");
             LE(img, height, height);
-            var text = MakeText(img.transform, "", fontSize, Theme.Bg, FontStyle.Normal, TextAnchor.MiddleLeft);
+            // typed text: a plain Text (no translation or reshaping of what the user types)
+            var trt = NewRect("Text", img.transform);
+            var text = trt.gameObject.AddComponent<Text>();
+            text.font = Font;
+            text.fontSize = fontSize;
+            text.color = Theme.Text;
+            text.alignment = TextAnchor.MiddleLeft;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
             Stretch(text.rectTransform, 30, 6, 30, 6);
             text.supportRichText = false;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var ph = MakeText(img.transform, placeholder, fontSize - 4, new Color(0.45f, 0.5f, 0.56f), FontStyle.Italic, TextAnchor.MiddleLeft);
+            var ph = MakeText(img.transform, placeholder, fontSize - 4, Theme.SubText, FontStyle.Normal, TextAnchor.MiddleLeft);
             Stretch(ph.rectTransform, 30, 6, 30, 6);
             var input = img.gameObject.AddComponent<InputField>();
             input.targetGraphic = img;
@@ -463,6 +605,10 @@ namespace MgSO4AR
             input.placeholder = ph;
             input.contentType = type;
             input.lineType = InputField.LineType.SingleLine;
+            input.customCaretColor = true;
+            input.caretColor = Theme.Text;
+            var sel = Theme.Primary; sel.a = 0.35f;
+            input.selectionColor = sel;
             return input;
         }
 

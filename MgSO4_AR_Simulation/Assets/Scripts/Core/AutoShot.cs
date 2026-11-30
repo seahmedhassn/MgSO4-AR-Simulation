@@ -27,11 +27,11 @@ namespace MgSO4AR
         {
             dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../BuildLogs/screens"));
             Directory.CreateDirectory(dir);
-            PlayerPrefs.SetString("tracking_mode_user", "3D");
+            PlayerPrefs.SetString(AppSettings.KeyARMode, "3D");   // "tracking_mode_user": always the 3D view
             yield return new WaitForSeconds(1.5f);
             yield return Shot("01_home");
             var menu = FindFirstObjectByType<MenuController>();
-            foreach (var p in new[] { "learn", "dose", "quiz", "results", "help", "participant" })
+            foreach (var p in new[] { "learn", "dose", "quiz", "results", "help", "participant", "settings", "case" })
             {
                 menu.DebugOpen(p);
                 yield return new WaitForSeconds(0.6f);
@@ -48,7 +48,7 @@ namespace MgSO4AR
             SceneManager.LoadScene("ARSim");
             yield return new WaitForSeconds(2.5f);
             var sim = FindFirstObjectByType<ARSimController>();
-            foreach (var i in new[] { 0, 1, 3, 4, 5, 7, 12, 14, 16 })
+            foreach (var i in new[] { 0, 1, 3, 4, 7, 9, 16, 22, 24 })
             {
                 sim.DebugShowStep(i);
                 yield return new WaitForSeconds(1.2f);
@@ -58,6 +58,14 @@ namespace MgSO4AR
             yield return new WaitForSeconds(0.8f);
             yield return Shot("04_scene_collapsed");
             sim.DebugCollapse();
+            // full screen: only the scene and the small "Exit full screen" pill
+            sim.DebugShowStep(4);
+            yield return new WaitForSeconds(1.5f);
+            sim.DebugFullScreen(true);
+            yield return new WaitForSeconds(0.8f);
+            yield return Shot("04b_fullscreen");
+            sim.DebugFullScreen(false);
+            yield return new WaitForSeconds(0.5f);
             sim.DebugExplorer(14f);
             yield return new WaitForSeconds(2f);
             yield return Shot("05_explorer");
