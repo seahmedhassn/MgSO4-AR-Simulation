@@ -249,7 +249,8 @@ namespace MgSO4AR
             }
         }
 
-        /// <summary>Slider under a switch row. onRelease runs when the finger lifts (used for Preview).</summary>
+        /// <summary>Slider under a switch row. onChange runs on every drag frame (must not save);
+        /// onRelease runs once when the finger lifts (save the value and Preview there).</summary>
         public static SliderHandle SliderRow(Transform row, string label, float value, bool enabled, Action<float> onChange, Action onRelease)
         {
             var holder = UIKit.NewRect("SliderRow", row);
@@ -267,6 +268,13 @@ namespace MgSO4AR
                     var hi = s.handleRect.GetComponent<Image>();
                     if (hi != null) { hi.color = Color.white; var bd = Widgets.Border(hi.transform, Pal.Hairline); bd.raycastTarget = false; }
                 }
+            }
+            if (s.handleRect != null)
+            {
+                // a round knob: fixed square size, centred vertically (the slider only drives the x anchors)
+                s.handleRect.anchorMin = new Vector2(s.handleRect.anchorMin.x, 0.5f);
+                s.handleRect.anchorMax = new Vector2(s.handleRect.anchorMax.x, 0.5f);
+                s.handleRect.sizeDelta = new Vector2(56, 56);
             }
             var rel = s.gameObject.AddComponent<SliderRelease>();
             rel.OnRelease = onRelease;
@@ -286,7 +294,8 @@ namespace MgSO4AR
                 held = false; Busy = false;
                 OnRelease?.Invoke();
             }
-            void OnDisable() { if (held) { held = false; Busy = false; } }
+            // page closed mid-drag: no release will come, so persist the value set by the drag
+            void OnDisable() { if (held) { held = false; Busy = false; PlayerPrefs.Save(); } }
         }
 
         // ------------------------------------------------------------------ plain text and buttons

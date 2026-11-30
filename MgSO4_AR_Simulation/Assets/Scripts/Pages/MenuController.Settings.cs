@@ -38,7 +38,7 @@ namespace MgSO4AR
                 if (v) UISound.Preview();
             });
             volume = SettingsWidgets.SliderRow(soundRow, "Volume", UISound.Volume, UISound.Enabled,
-                v => Quiet(() => UISound.Volume = v), () => UISound.Preview());
+                v => Quiet(() => UISound.Volume = v), () => { UISound.SaveVolume(); UISound.Preview(); });
             var hapticRow = SettingsWidgets.SwitchRow(touch, "Haptics", "Vibration that follows the phone's movement and the patient's pulse", Haptics.Enabled, v =>
             {
                 Quiet(() => Haptics.Enabled = v);
@@ -46,7 +46,7 @@ namespace MgSO4AR
                 if (v) Haptics.Preview();
             });
             strength = SettingsWidgets.SliderRow(hapticRow, "Strength", Haptics.Intensity, Haptics.Enabled,
-                v => Quiet(() => Haptics.Intensity = v), () => Haptics.Preview());
+                v => Quiet(() => Haptics.Intensity = v), () => { Haptics.SaveIntensity(); Haptics.Preview(); });
 
             // ---- Simulation
             var sim = SettingsWidgets.Group(body, "Simulation");
@@ -90,6 +90,7 @@ namespace MgSO4AR
             {
                 UISound.Enabled = true; UISound.Volume = 0.5f;
                 Haptics.Enabled = true; Haptics.Intensity = 0.6f;
+                UISound.SaveVolume(); Haptics.SaveIntensity();
             });
             AppSettings.ResetDefaults();      // raises AppSettings.Changed: the page is redrawn
             Theme.Mode = "auto";

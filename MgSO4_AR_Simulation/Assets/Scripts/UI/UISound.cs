@@ -30,7 +30,7 @@ namespace MgSO4AR
             set { enabledCache = value ? 1 : 0; PlayerPrefs.SetInt(EnabledKey, enabledCache); PlayerPrefs.Save(); }
         }
 
-        /// <summary>0..1; the sound plays at Volume * 0.7.</summary>
+        /// <summary>0..1; the sound plays at Volume * 0.7. The setter does not save; see SaveVolume.</summary>
         public static float Volume
         {
             get
@@ -38,7 +38,15 @@ namespace MgSO4AR
                 if (volumeCache < 0f) volumeCache = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 0.5f));
                 return volumeCache;
             }
-            set { volumeCache = Mathf.Clamp01(value); PlayerPrefs.SetFloat(VolumeKey, volumeCache); PlayerPrefs.Save(); }
+            // not saved here: the Settings slider sets this on every drag frame; call SaveVolume() on release
+            set { volumeCache = Mathf.Clamp01(value); PlayerPrefs.SetFloat(VolumeKey, volumeCache); }
+        }
+
+        /// <summary>Writes the volume to disk (call when the slider is released).</summary>
+        public static void SaveVolume()
+        {
+            PlayerPrefs.SetFloat(VolumeKey, Volume);
+            PlayerPrefs.Save();
         }
 
         /// <summary>Tap sound (at most one every 40 ms).</summary>

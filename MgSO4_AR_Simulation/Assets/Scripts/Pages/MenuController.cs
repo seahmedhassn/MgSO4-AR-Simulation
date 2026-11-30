@@ -386,6 +386,7 @@ namespace MgSO4AR
         // ---- interactive drag
         int dragDir; float dragP; string titleBefore;
         PageView dragTop, dragUnder;
+        bool buildingPreview;     // true while a swipe builds the neighbouring page: pages must not record visits then
 
         void BeginDrag(int dir)
         {
@@ -395,14 +396,16 @@ namespace MgSO4AR
             var spare = Spare;
             if (dir > 0)
             {   // back: current page on top moves right, previous page underneath
-                Build(spare, history.Peek());
+                buildingPreview = true;
+                try { Build(spare, history.Peek()); } finally { buildingPreview = false; }
                 builtTitle[spare] = headerTitle.text;
                 dragTop = shown; dragUnder = spare;
                 spare.root.SetSiblingIndex(shown.root.GetSiblingIndex());
             }
             else
             {   // forward: the next page comes in from the right over the current one
-                Build(spare, forward.Peek());
+                buildingPreview = true;
+                try { Build(spare, forward.Peek()); } finally { buildingPreview = false; }
                 builtTitle[spare] = headerTitle.text;
                 dragTop = spare; dragUnder = shown;
                 spare.root.SetSiblingIndex(shown.root.GetSiblingIndex() + 1);
@@ -432,6 +435,7 @@ namespace MgSO4AR
                     {
                         forward.Push(current); current = history.Pop();
                         Settle(under); RefreshTitle(); UpdateChrome();
+                        if (IsCurrent(ResultsPage)) MarkResultsDone();     // the swipe was committed
                     }));
                 else
                     StartCoroutine(Animate(top, p, 0f, under, -0.3f * (1f - p), -0.3f, dur, () => { Settle(top); headerTitle.text = titleBefore; }));
@@ -443,6 +447,7 @@ namespace MgSO4AR
                     {
                         history.Push(current); current = forward.Pop();
                         Settle(top); RefreshTitle(); UpdateChrome();
+                        if (IsCurrent(ResultsPage)) MarkResultsDone();     // the swipe was committed
                     }));
                 else
                     StartCoroutine(Animate(top, 1f - p, 1f, under, -0.3f * p, 0f, dur, () => { Settle(under); headerTitle.text = titleBefore; }));

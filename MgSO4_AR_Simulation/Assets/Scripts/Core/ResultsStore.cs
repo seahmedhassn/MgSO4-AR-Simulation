@@ -52,25 +52,27 @@ namespace MgSO4AR
         const string SessionHeader = "timestamp,session_id,participant_id,group,activity,mode,score,max_score,percent,duration_sec,details";
         const string StepHeader = "timestamp,session_id,participant_id,group,step_id,phase,title,points,max_points,attempts,first_try_correct,seconds";
 
-        public static string NewSessionId() => DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + UnityEngine.Random.Range(1000, 9999);
+        // invariant culture: an ar-SA phone would otherwise write Hijri dates and break sorting and SPSS import
+        public static string NewSessionId() => DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" +
+            UnityEngine.Random.Range(1000, 9999).ToString(CultureInfo.InvariantCulture);
 
         public static void Save(SessionRecord r, List<StepRecord> steps = null)
         {
             try
             {
-                r.Timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                r.Timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
                 r.ParticipantId = Participant.Id;
                 r.Group = Participant.Group;
                 if (string.IsNullOrEmpty(r.SessionId)) r.SessionId = NewSessionId();
                 var ci = CultureInfo.InvariantCulture;
                 AppendLine(SessionsCsv, SessionHeader, string.Join(",",
-                    Esc(r.Timestamp), Esc(r.SessionId), Esc(r.ParticipantId), Esc(r.Group), Esc(r.Activity), Esc(r.Mode),
+                    Esc(r.Timestamp), Esc(r.SessionId), EscTyped(r.ParticipantId), EscTyped(r.Group), Esc(r.Activity), Esc(r.Mode),
                     r.Score.ToString("0.##", ci), r.MaxScore.ToString("0.##", ci), r.Percent.ToString("0.#", ci),
                     r.DurationSec.ToString("0", ci), Esc(r.Details)));
                 if (steps != null)
                     foreach (var s in steps)
                         AppendLine(StepsCsv, StepHeader, string.Join(",",
-                            Esc(r.Timestamp), Esc(r.SessionId), Esc(r.ParticipantId), Esc(r.Group), Esc(s.StepId), Esc(s.Phase), Esc(s.Title),
+                            Esc(r.Timestamp), Esc(r.SessionId), EscTyped(r.ParticipantId), EscTyped(r.Group), Esc(s.StepId), Esc(s.Phase), Esc(s.Title),
                             s.Points.ToString("0.##", ci), s.MaxPoints.ToString("0.##", ci), s.Attempts.ToString(ci),
                             s.FirstTryCorrect ? "1" : "0", s.Seconds.ToString("0", ci)));
                 var task = StudyProgress.TaskFor(r.Activity);
@@ -92,12 +94,21 @@ namespace MgSO4AR
             }
         }
 
+        /// <summary>
+        /// For text the user typed (participant ID, group): it must not run as a formula when the CSV is
+        /// opened in Excel (CSV injection), so a cell that starts like a formula gets a leading apostrophe.
+        /// App-written values such as Mode "-" or numbers never go through this.
+        /// </summary>
+        static string EscTyped(string s)
+        {
+            s = s ?? "";
+            if (s.Length > 0 && "=+-@\t\r".IndexOf(s[0]) >= 0) s = "'" + s;
+            return Esc(s);
+        }
+
         static string Esc(string s)
         {
             s = s ?? "";
-            // Typed text such as a participant ID must not run as a formula when the CSV is opened in
-            // Excel or imported elsewhere (CSV injection): prefix cells that start like a formula.
-            if (s.Length > 0 && "=+-@\t\r".IndexOf(s[0]) >= 0) s = "'" + s;
             if (s.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0) return "\"" + s.Replace("\"", "\"\"") + "\"";
             return s;
         }
@@ -133,11 +144,21 @@ namespace MgSO4AR
         {
             try
             {
-                if (File.Exists(SessionsCsv)) File.Delete(SessionsCsv);
-                if (File.Exists(StepsCsv)) File.Delete(StepsCsv);
+                // research data is never destroyed by a tap: the files are renamed to <name>.bak-<time>
+                string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+                Backup(SessionsCsv, stamp);
+                Backup(StepsCsv, stamp);
             }
             catch (Exception e) { Debug.LogWarning(e.Message); }
             StudyProgress.ClearAll();
+        }
+
+        static void Backup(string path, string stamp)
+        {
+            if (!File.Exists(path)) return;
+            string target = path + ".bak-" + stamp;
+            for (int n = 2; File.Exists(target); n++) target = path + ".bak-" + stamp + "-" + n.ToString(CultureInfo.InvariantCulture);
+            File.Move(path, target);
         }
 
         static List<string> ParseCsvLine(string line)

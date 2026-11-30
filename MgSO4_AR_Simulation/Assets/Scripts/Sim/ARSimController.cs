@@ -70,6 +70,11 @@ namespace MgSO4AR
         readonly HashSet<int> wrongSingle = new HashSet<int>();
         readonly HashSet<string> assessed = new HashSet<string>();
         int singleFinal = -1;
+        // Display order of choice options per step id, chosen once per session so the correct answer is not
+        // always first. All answer state (multiSel, wrongSingle, singleFinal, scoring, records) stays in
+        // ORIGINAL option indices; only the on-screen order is permuted.
+        readonly Dictionary<string, int[]> optionOrder = new Dictionary<string, int[]>();
+        readonly System.Random optionRng = new System.Random();
         RectTransform feedbackSlot, navRow;
         Text tapChecklist;
         float pumpRate;
@@ -882,6 +887,7 @@ namespace MgSO4AR
             stepIndex = 0;
             debriefSaved = false;
             records.Clear();
+            optionOrder.Clear();     // a new session reshuffles the options
             sessionStart = Time.time;
             sessionId = ResultsStore.NewSessionId();
             ShowStep(0, true);
@@ -933,17 +939,17 @@ namespace MgSO4AR
                     break;
                 case StepKind.Single:
                 {
-                    var opts = new List<Widgets.Option>();
+                    var opts = NewOptionList(step.Options.Length);   // indexed by original option index
                     int chosen = -1;
-                    for (int k = 0; k < step.Options.Length; k++)
+                    foreach (int k in OptionOrder(step))
                     {
                         int idx = k;
-                        opts.Add(Widgets.MakeOption(sheetContent, step.Options[k], false, () =>
+                        opts[idx] = Widgets.MakeOption(sheetContent, step.Options[k], false, () =>
                         {
                             if (stepDone) return;
                             chosen = idx;
                             for (int q = 0; q < opts.Count; q++) if (opts[q].Button.interactable) opts[q].SetSelected(q == idx);
-                        }));
+                        });
                     }
                     foreach (var w in wrongSingle) if (w >= 0 && w < opts.Count) { opts[w].SetResult(-1, true); opts[w].Button.interactable = false; }
                     if (stepDone && singleFinal >= 0) ShowSingleResult(step, singleFinal, opts);
@@ -958,16 +964,16 @@ namespace MgSO4AR
                 }
                 case StepKind.Multi:
                 {
-                    var opts = new List<Widgets.Option>();
-                    for (int k = 0; k < step.Options.Length; k++)
+                    var opts = NewOptionList(step.Options.Length);   // indexed by original option index
+                    foreach (int k in OptionOrder(step))
                     {
                         int idx = k;
-                        opts.Add(Widgets.MakeOption(sheetContent, step.Options[k], true, () =>
+                        opts[idx] = Widgets.MakeOption(sheetContent, step.Options[k], true, () =>
                         {
                             if (stepDone) return;
                             if (!multiSel.Add(idx)) multiSel.Remove(idx);
                             opts[idx].SetSelected(multiSel.Contains(idx));
-                        }));
+                        });
                     }
                     if (stepDone) ShowMultiResult(step, opts);
                     else
@@ -1076,6 +1082,43 @@ namespace MgSO4AR
                         gph.ToString("0.##", CultureInfo.InvariantCulture)));
                 }
             }, 36, 110);
+        }
+
+        static List<Widgets.Option> NewOptionList(int n)
+        {
+            var list = new List<Widgets.Option>(n);
+            for (int k = 0; k < n; k++) list.Add(null);
+            return list;
+        }
+
+        /// <summary>Options that must stay last when shuffled ("all of the above" style).</summary>
+        static bool IsPinnedOption(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            var t = text.ToLowerInvariant();
+            return t.Contains("all of the above") || t.Contains("none of the above") || t.Contains("both of the above");
+        }
+
+        /// <summary>
+        /// Display order (original option indices) for a choice step: shuffled once per step id per session
+        /// and reused on rebuilds, language changes and Replay step. Pinned options keep their relative order at the end.
+        /// </summary>
+        int[] OptionOrder(ScenarioStep step)
+        {
+            int n = step.Options != null ? step.Options.Length : 0;
+            if (optionOrder.TryGetValue(step.Id, out var order) && order.Length == n) return order;
+            var free = new List<int>();
+            var pinned = new List<int>();
+            for (int k = 0; k < n; k++) (IsPinnedOption(step.Options[k]) ? pinned : free).Add(k);
+            for (int k = free.Count - 1; k > 0; k--)   // Fisher-Yates
+            {
+                int j = optionRng.Next(k + 1);
+                int tmp = free[k]; free[k] = free[j]; free[j] = tmp;
+            }
+            free.AddRange(pinned);
+            order = free.ToArray();
+            optionOrder[step.Id] = order;
+            return order;
         }
 
         void ShowSingleResult(ScenarioStep step, int idx, List<Widgets.Option> opts)

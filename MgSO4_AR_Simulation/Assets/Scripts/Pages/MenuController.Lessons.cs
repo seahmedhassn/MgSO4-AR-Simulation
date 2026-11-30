@@ -339,29 +339,36 @@ namespace MgSO4AR
             UIKit.MakeText(c, $"<size=24><color={Theme.Html(topicColor)}>{L10n.T(q.Topic)}</color></size>\n{L10n.T(q.Question)}", 36, Ink, FontStyle.Bold);
             var buttons = new List<Widgets.Option>();
             var fb = UIKit.NewRect("fb", body);
-            bool answered = false;
+            int qNo = quizOrder[quizIndex];
+            // a rebuild (settings, language) redraws an answered question: it must not count twice
+            bool answered = quizAnswers[qNo] >= 0;
+            // practice: mark right/wrong and show the rationale and the Next button
+            Action<int, bool> showFeedback = (pick, animate) =>
+            {
+                for (int k = 0; k < buttons.Count; k++)
+                    buttons[k].SetResult(k == q.Correct ? 1 : k == pick ? -1 : 0, k == pick);
+                UIKit.VStack(fb, 16, 0);
+                bool right = pick == q.Correct;
+                var card = Card(fb, 36, 18, right ? Theme.SuccessBg : Theme.DangerBg, right ? Pal.GreenSoft : Pal.RedSoft);
+                UIKit.MakeText(card, right ? "Correct" : "Not correct", 34, right ? Ok : Bad, FontStyle.Bold);
+                UIKit.MakeText(card, L10n.T(q.Rationale), 30, Ink);
+                Btn(fb, "Next question", () => { quizIndex++; Refresh(); }, Bk.Primary, Theme.Navy, 34, 104);
+                fb.SetAsLastSibling();
+                if (animate && (C || Moving)) AppearAnim.Stagger(fb, 0.05f);
+            };
             for (int i = 0; i < q.Options.Length; i++)
             {
                 int idx = i;
                 buttons.Add(Widgets.MakeOption(body, L10n.T(q.Options[i]), false, () =>
                 {
-                    if (answered) return;
+                    if (answered || quizAnswers[qNo] >= 0) return;
                     answered = true;
-                    quizAnswers[quizOrder[quizIndex]] = idx;
+                    quizAnswers[qNo] = idx;
                     if (idx == q.Correct) quizScore++;
                     if (practice)
                     {
-                        for (int k = 0; k < buttons.Count; k++)
-                            buttons[k].SetResult(k == q.Correct ? 1 : k == idx ? -1 : 0, k == idx);
                         if (idx == q.Correct) Haptics.Success(); else Haptics.Error();
-                        UIKit.VStack(fb, 16, 0);
-                        bool right = idx == q.Correct;
-                        var card = Card(fb, 36, 18, right ? Theme.SuccessBg : Theme.DangerBg, right ? Pal.GreenSoft : Pal.RedSoft);
-                        UIKit.MakeText(card, right ? "Correct" : "Not correct", 34, right ? Ok : Bad, FontStyle.Bold);
-                        UIKit.MakeText(card, L10n.T(q.Rationale), 30, Ink);
-                        Btn(fb, "Next question", () => { quizIndex++; Refresh(); }, Bk.Primary, Theme.Navy, 34, 104);
-                        fb.SetAsLastSibling();
-                        if (C || Moving) AppearAnim.Stagger(fb, 0.05f);
+                        showFeedback(idx, true);
                         StartCoroutine(ScrollDown());
                     }
                     else
@@ -373,6 +380,11 @@ namespace MgSO4AR
                 }));
             }
             fb.SetAsLastSibling();
+            if (answered)
+            {   // show the stored answer; taps are ignored
+                if (practice) showFeedback(quizAnswers[qNo], false);
+                else if (quizAnswers[qNo] < buttons.Count) buttons[quizAnswers[qNo]].SetSelected(true);
+            }
         }
 
         void QuizResult()

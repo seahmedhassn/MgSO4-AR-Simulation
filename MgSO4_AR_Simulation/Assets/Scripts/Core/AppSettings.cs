@@ -20,10 +20,29 @@ namespace MgSO4AR
         public const string KeyKeepScreenOn = "keep_screen_on"; // 0/1
         public const string KeyARMode = "tracking_mode_user";   // "" = auto, else a tracking mode short name
 
+        // Cached values (read every frame from Update loops): loaded once from PlayerPrefs on first use,
+        // then kept in step by the setters and ResetDefaults.
+        static bool loaded;
+        static bool simSlow, textLarge, reduceMotion, showLabels, keepScreenOn;
+
+        static void Load()
+        {
+            if (loaded) return;
+            loaded = true;
+            simSlow = PlayerPrefs.GetString(KeySimSpeed, "normal") == "slow";
+            textLarge = PlayerPrefs.GetString(KeyTextSize, "normal") == "large";
+            reduceMotion = PlayerPrefs.GetInt(KeyReduceMotion, 0) == 1;
+            showLabels = PlayerPrefs.GetInt(KeyShowLabels, 1) == 1;
+            keepScreenOn = PlayerPrefs.GetInt(KeyKeepScreenOn, 1) == 1;
+#if !UI_CLASSIC
+            classicDesign = PlayerPrefs.GetString(KeyDesign, "bedside") == "classic";
+#endif
+        }
+
         public static bool SimSlow
         {
-            get => PlayerPrefs.GetString(KeySimSpeed, "normal") == "slow";
-            set { PlayerPrefs.SetString(KeySimSpeed, value ? "slow" : "normal"); Save(); }
+            get { Load(); return simSlow; }
+            set { Load(); simSlow = value; PlayerPrefs.SetString(KeySimSpeed, value ? "slow" : "normal"); Save(); }
         }
 
         /// <summary>Multiplier for simulation animation and camera durations (1 = normal).</summary>
@@ -31,8 +50,8 @@ namespace MgSO4AR
 
         public static bool TextLarge
         {
-            get => PlayerPrefs.GetString(KeyTextSize, "normal") == "large";
-            set { PlayerPrefs.SetString(KeyTextSize, value ? "large" : "normal"); Save(); }
+            get { Load(); return textLarge; }
+            set { Load(); textLarge = value; PlayerPrefs.SetString(KeyTextSize, value ? "large" : "normal"); Save(); }
         }
 
         /// <summary>Multiplier for body text sizes (1 = normal).</summary>
@@ -40,20 +59,20 @@ namespace MgSO4AR
 
         public static bool ReduceMotion
         {
-            get => PlayerPrefs.GetInt(KeyReduceMotion, 0) == 1;
-            set { PlayerPrefs.SetInt(KeyReduceMotion, value ? 1 : 0); Save(); }
+            get { Load(); return reduceMotion; }
+            set { Load(); reduceMotion = value; PlayerPrefs.SetInt(KeyReduceMotion, value ? 1 : 0); Save(); }
         }
 
         public static bool ShowLabels
         {
-            get => PlayerPrefs.GetInt(KeyShowLabels, 1) == 1;
-            set { PlayerPrefs.SetInt(KeyShowLabels, value ? 1 : 0); Save(); }
+            get { Load(); return showLabels; }
+            set { Load(); showLabels = value; PlayerPrefs.SetInt(KeyShowLabels, value ? 1 : 0); Save(); }
         }
 
         public static bool KeepScreenOn
         {
-            get => PlayerPrefs.GetInt(KeyKeepScreenOn, 1) == 1;
-            set { PlayerPrefs.SetInt(KeyKeepScreenOn, value ? 1 : 0); ApplyScreen(); Save(); }
+            get { Load(); return keepScreenOn; }
+            set { Load(); keepScreenOn = value; PlayerPrefs.SetInt(KeyKeepScreenOn, value ? 1 : 0); ApplyScreen(); Save(); }
         }
 
         /// <summary>"" = choose automatically; otherwise the tracking mode short name used by ARSimController.</summary>
@@ -64,6 +83,9 @@ namespace MgSO4AR
         }
 
         public const string KeyDesign = "ui_design";            // "bedside" | "classic"
+#if !UI_CLASSIC
+        static bool classicDesign;
+#endif
 
         /// <summary>True when the Classic design is shown. The classic app build (define UI_CLASSIC)
         /// is always Classic; the new app lets the user switch in Settings (default Bedside).</summary>
@@ -73,8 +95,8 @@ namespace MgSO4AR
             get => true;
             set { }
 #else
-            get => PlayerPrefs.GetString(KeyDesign, "bedside") == "classic";
-            set { PlayerPrefs.SetString(KeyDesign, value ? "classic" : "bedside"); Save(); }
+            get { Load(); return classicDesign; }
+            set { Load(); classicDesign = value; PlayerPrefs.SetString(KeyDesign, value ? "classic" : "bedside"); Save(); }
 #endif
         }
 
@@ -98,6 +120,9 @@ namespace MgSO4AR
         {
             foreach (var k in new[] { KeySimSpeed, KeyTextSize, KeyReduceMotion, KeyShowLabels, KeyKeepScreenOn, KeyARMode })
                 PlayerPrefs.DeleteKey(k);
+            // defaults, matching Load(); the design key is not reset
+            Load();
+            simSlow = false; textLarge = false; reduceMotion = false; showLabels = true; keepScreenOn = true;
             ApplyScreen();
             Save();
         }

@@ -19,18 +19,47 @@ namespace MgSO4AR
     public class LText : Text
     {
         static readonly string[] ArabicFontNames = { "Noto Naskh Arabic UI", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", "Tahoma", "Arial", "Roboto" };
+        // Matched (case-insensitive substring) against Font.GetOSInstalledFontNames(), in this order.
+        // Android reports names like "NotoNaskhArabicUI-Regular", which the display names above may not match.
+        static readonly string[] ArabicFontPatterns = { "NaskhArabicUI", "NaskhArabic", "SansArabicUI", "SansArabic", "Segoe UI", "Tahoma", "Arial" };
         static Font arabicFont;
+        static bool arabicFontTried;
         public static Font ArabicFont
         {
             get
             {
-                if (arabicFont == null)
+                if (arabicFont == null && !arabicFontTried)
                 {
-                    try { arabicFont = Font.CreateDynamicFontFromOSFont(ArabicFontNames, 32); }
+                    arabicFontTried = true;     // create once; do not retry every call if it fails
+                    try
+                    {
+                        string chosen = PickArabicFontName();
+                        if (chosen != null) arabicFont = Font.CreateDynamicFontFromOSFont(chosen, 32);
+                        if (arabicFont == null)
+                        {
+                            chosen = string.Join(", ", ArabicFontNames);
+                            arabicFont = Font.CreateDynamicFontFromOSFont(ArabicFontNames, 32);
+                        }
+                        Debug.Log("[MgSO4] Arabic font: " + (arabicFont != null ? chosen : "none"));
+                    }
                     catch (System.Exception e) { Debug.LogWarning("[LText] Arabic font: " + e.Message); }
                 }
                 return arabicFont;
             }
+        }
+
+        static string PickArabicFontName()
+        {
+            string[] installed = null;
+            try { installed = Font.GetOSInstalledFontNames(); }
+            catch (System.Exception e) { Debug.LogWarning("[LText] font list: " + e.Message); }
+            if (installed == null || installed.Length == 0) return null;
+            foreach (var pattern in ArabicFontPatterns)
+                foreach (var name in installed)
+                    if (!string.IsNullOrEmpty(name) && name.IndexOf(pattern, System.StringComparison.OrdinalIgnoreCase) >= 0
+                        && name.IndexOf("Typesetting", System.StringComparison.OrdinalIgnoreCase) < 0)   // calligraphic: tiny glyphs, narrow spaces
+                        return name;
+            return null;
         }
 
         string source = "";
@@ -45,6 +74,7 @@ namespace MgSO4AR
         bool captured;
         float lastWidth = -1f;
         bool arabicLayout;
+        float unwrappedWidth;               // Arabic only: width of the shaped text on one line per paragraph
 
         static int version;                 // bumped on language / settings changes
         int seenVersion = -1;
@@ -146,7 +176,7 @@ namespace MgSO4AR
             appliedAlign = al;
 
             // Keep the caller's wrap mode (a label set to Overflow must stay on one line). For wrapped
-            // Arabic we insert the line breaks ourselves slightly inside the width, so uGUI never re-breaks them.
+            // Arabic we insert the line breaks ourselves (Layout) only when a paragraph is wider than the rect.
             var wrap = baseWrap;
             if (horizontalOverflow != wrap) horizontalOverflow = wrap;
             appliedWrap = wrap;
@@ -155,7 +185,10 @@ namespace MgSO4AR
             {
                 float w = rectTransform.rect.width;
                 lastWidth = w;
-                shown = Layout(shown, baseWrap == HorizontalWrapMode.Wrap && w > 1f ? w - 2f : 0f);
+                // our line breaks must not change the preferred width, or a label sized by it would
+                // shrink and re-wrap every frame: preferredWidth reports the unwrapped width instead
+                unwrappedWidth = UnwrappedWidth(shown);
+                shown = Layout(shown, baseWrap == HorizontalWrapMode.Wrap ? w : 0f);
             }
             if (base.text != shown) base.text = shown;
         }
@@ -174,8 +207,25 @@ namespace MgSO4AR
             }
         }
 
+        /// <summary>For Arabic, the width of the unwrapped shaped text (independent of the line breaks
+        /// Layout inserts), so layout groups that size the label by it reach a fixed point.</summary>
+        public override float preferredWidth => arabicLayout ? unwrappedWidth + WrapMargin : base.preferredWidth;
+
+        /// <summary>Lines are broken this far inside the rect so uGUI never re-breaks them; preferredWidth
+        /// includes it, so a label sized by its preferred width does not wrap at all.</summary>
+        const float WrapMargin = 2f;
+
         // ------------------------------------------------------------------ Arabic layout
         static TextGenerator measureGen;
+
+        float UnwrappedWidth(string logical)
+        {
+            if (font == null) return 0f;
+            float max = 0f;
+            foreach (var para in ArabicShaper.Shape(logical).Replace("\r\n", "\n").Split('\n'))
+                if (para.Length > 0) max = Mathf.Max(max, Measure(para));
+            return max;
+        }
 
         float Measure(string s)
         {
@@ -207,7 +257,7 @@ namespace MgSO4AR
             var state = new ArabicShaper.TagState();
             var outSb = new StringBuilder(shaped.Length + 32);
             var paragraphs = shaped.Replace("\r\n", "\n").Split('\n');
-            float limit = width > 1f ? width - 2f : 0f;
+            float limit = width > WrapMargin + 1f ? width - WrapMargin : 0f;     // the only margin
             for (int p = 0; p < paragraphs.Length; p++)
             {
                 if (p > 0) outSb.Append('\n');

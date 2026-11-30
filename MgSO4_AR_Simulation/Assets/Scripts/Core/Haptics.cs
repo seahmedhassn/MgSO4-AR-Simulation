@@ -9,10 +9,15 @@ namespace MgSO4AR
     /// </summary>
     public static class Haptics
     {
+        static int enabledCache = -1;
         public static bool Enabled
         {
-            get => PlayerPrefs.GetInt("haptics", 1) == 1;
-            set { PlayerPrefs.SetInt("haptics", value ? 1 : 0); PlayerPrefs.Save(); }
+            get
+            {
+                if (enabledCache < 0) enabledCache = PlayerPrefs.GetInt("haptics", 1) == 1 ? 1 : 0;
+                return enabledCache == 1;
+            }
+            set { enabledCache = value ? 1 : 0; PlayerPrefs.SetInt("haptics", enabledCache); PlayerPrefs.Save(); }
         }
 
         public const string IntensityKey = "haptics_intensity";
@@ -27,7 +32,15 @@ namespace MgSO4AR
                 if (intensity < 0f) intensity = Mathf.Clamp01(PlayerPrefs.GetFloat(IntensityKey, 0.6f));
                 return intensity;
             }
-            set { intensity = Mathf.Clamp01(value); PlayerPrefs.SetFloat(IntensityKey, intensity); PlayerPrefs.Save(); }
+            // not saved here: the Settings slider sets this on every drag frame; call SaveIntensity() on release
+            set { intensity = Mathf.Clamp01(value); PlayerPrefs.SetFloat(IntensityKey, intensity); }
+        }
+
+        /// <summary>Writes the intensity to disk (call when the slider is released).</summary>
+        public static void SaveIntensity()
+        {
+            PlayerPrefs.SetFloat(IntensityKey, Intensity);
+            PlayerPrefs.Save();
         }
 
         /// <summary>False while vibration is switched off or turned all the way down.</summary>
@@ -63,6 +76,7 @@ namespace MgSO4AR
         {
             if (init) return;
             init = true;
+            EnsurePermission();
             try
             {
                 using (var version = new AndroidJavaClass("android.os.Build$VERSION")) sdk = version.GetStatic<int>("SDK_INT");
@@ -241,9 +255,13 @@ namespace MgSO4AR
 #endif
         }
 
-        // Referenced so Unity adds the VIBRATE permission to the Android manifest.
+        // Handheld.Vibrate is referenced (never called) so Unity adds the VIBRATE permission to the
+        // Android manifest. neverVibrate is a mutable static that nothing sets, so the compiler cannot
+        // fold the branch away, yet it is always false at runtime. EnsurePermission is called from
+        // Init() so the method is not stripped as unused.
 #if UNITY_ANDROID || UNITY_IOS
-        static void EnsurePermission() { if (Time.frameCount < 0) Handheld.Vibrate(); }
+        static bool neverVibrate = false;
+        static void EnsurePermission() { if (neverVibrate) Handheld.Vibrate(); }
 #endif
     }
 }

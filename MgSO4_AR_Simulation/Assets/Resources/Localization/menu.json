@@ -222,5 +222,15 @@
  "Tap again to reset settings": "اضغط مرة أخرى لإعادة ضبط الإعدادات",
  "This puts every setting back to its default. Your language, design and results stay as they are.": "يعيد هذا كل إعداد إلى قيمته الافتراضية. تبقى لغتك وتصميمك ونتائجك كما هي.",
  "Your choices are saved on this phone.": "تُحفظ اختياراتك على هذا الهاتف.",
- "Settings reset": "تمت إعادة ضبط الإعدادات"
+ "Settings reset": "تمت إعادة ضبط الإعدادات",
+ "Change PIN": "تغيير رمز PIN",
+ "Type a new PIN of 4 to 8 digits, then type it again.": "اكتب رمز PIN جديدًا من 4 إلى 8 أرقام، ثم اكتبه مرة أخرى.",
+ "New PIN": "رمز PIN الجديد",
+ "New PIN again": "أعد كتابة رمز PIN الجديد",
+ "Save new PIN": "احفظ رمز PIN الجديد",
+ "The PIN must be 4 to 8 digits.": "يجب أن يتكون رمز PIN من 4 إلى 8 أرقام.",
+ "The two PINs are not the same.": "رمزا PIN غير متطابقين.",
+ "PIN changed": "تم تغيير رمز PIN",
+ "Cancel": "إلغاء",
+ "Results deleted. A backup copy stays on this phone.": "تم حذف النتائج. تبقى نسخة احتياطية على هذا الهاتف."
 }

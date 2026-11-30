@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,13 +14,53 @@ namespace MgSO4AR
     public partial class MenuController
     {
         const float PassPercent = 75f;
-        const string ResearcherPin = "2026";
-        bool researcherOpen, researcherUnlocked, confirmClear;
+        const string DefaultResearcherPin = "2026";
+        const string PinHashKey = "researcher_pin_hash", PinSalt = "MgSO4AR-researcher-pin-v1";
+        bool researcherOpen, researcherUnlocked, confirmClear, changingPin;
+        bool keepResearcherState;      // true only for an in-page redraw of the results page
 
+        /// <summary>Only this participant's rows; a guest (no ID) sees only rows saved without an ID.</summary>
         static List<SessionRecord> MySessions()
         {
-            var all = ResultsStore.LoadSessions();
-            return string.IsNullOrEmpty(Participant.Id) ? all : all.Where(r => r.ParticipantId == Participant.Id).ToList();
+            string id = Participant.Id ?? "";
+            return ResultsStore.LoadSessions().Where(r => (r.ParticipantId ?? "") == id).ToList();
+        }
+
+        /// <summary>Checklist: My Results counts as done once the participant has actually opened it with results.</summary>
+        void MarkResultsDone()
+        {
+            if (MySessions().Count > 0) StudyProgress.MarkDone(StudyProgress.Results);
+        }
+
+        static string PinHash(string pin)
+        {
+            using (var sha = SHA256.Create())
+            {
+                var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(PinSalt + ":" + pin));
+                var sb = new StringBuilder(bytes.Length * 2);
+                foreach (var b in bytes) sb.Append(b.ToString("x2", CultureInfo.InvariantCulture));
+                return sb.ToString();
+            }
+        }
+
+        static bool PinMatches(string pin)
+        {
+            string stored = PlayerPrefs.GetString(PinHashKey, "");
+            return stored.Length > 0 ? PinHash(pin) == stored : pin == DefaultResearcherPin;
+        }
+
+        static bool ValidPin(string pin)
+        {
+            if (pin.Length < 4 || pin.Length > 8) return false;
+            foreach (var ch in pin) if (ch < '0' || ch > '9') return false;
+            return true;
+        }
+
+        /// <summary>Redraws the results page and keeps the researcher tools open and unlocked.</summary>
+        void RefreshResearcher()
+        {
+            keepResearcherState = true;
+            RefreshInPlace();
         }
 
         /// <summary>One line of the report: the latest saved session of an activity (null when not done yet).</summary>
@@ -55,8 +97,11 @@ namespace MgSO4AR
         void ResultsPage()
         {
             SetTitle("My Results");
+            // built by navigation (or a rebuild), not by an in-page toggle: lock the researcher tools again
+            if (!keepResearcherState) { researcherUnlocked = false; confirmClear = false; changingPin = false; }
+            keepResearcherState = false;
             var mine = MySessions();
-            if (mine.Count > 0) StudyProgress.MarkDone(StudyProgress.Results);
+            if (!buildingPreview) MarkResultsDone();     // not while a swipe only previews this page
             var rows = Report(mine);
 
             UIKit.MakeText(body, string.Format(L10n.T("{0}, group: {1}"), Participant.Display, L10n.T(Participant.Group)), 26, Sub);
@@ -169,7 +214,7 @@ namespace MgSO4AR
             UIKit.LE(ht, 70, 70, -1, -1, 1);
             var chev = UIKit.MakeIcon(head.transform, "chevron", Sub, 30);
             chev.rectTransform.localRotation = Quaternion.Euler(0, 0, researcherOpen ? -90f : (L10n.IsRTL ? 180f : 0f));
-            MenuUI.Tappable(head.gameObject, () => { researcherOpen = !researcherOpen; confirmClear = false; RefreshInPlace(); });
+            MenuUI.Tappable(head.gameObject, () => { researcherOpen = !researcherOpen; confirmClear = false; changingPin = false; RefreshResearcher(); });
             if (!researcherOpen) return;
 
             if (!researcherUnlocked)
@@ -182,7 +227,7 @@ namespace MgSO4AR
                 msg.gameObject.SetActive(false);
                 Action tryPin = () =>
                 {
-                    if ((pin.text ?? "").Trim() == ResearcherPin) { researcherUnlocked = true; RefreshInPlace(); return; }
+                    if (PinMatches((pin.text ?? "").Trim())) { researcherUnlocked = true; RefreshResearcher(); return; }
                     Haptics.Error();
                     msg.text = L10n.T("That PIN is not correct. Ask the research team for it.");
                     msg.gameObject.SetActive(true);
@@ -221,11 +266,51 @@ namespace MgSO4AR
                 if (!confirmClear) { confirmClear = true; ArmDanger(clear, "Tap again to delete all results"); return; }
                 confirmClear = false;
                 ResultsStore.ClearAll();
-                RefreshInPlace();
-                Toast("All results deleted");
+                RefreshResearcher();
+                Toast("Results deleted. A backup copy stays on this phone.");
             }, Bk.Danger, Theme.DangerBg, 30, 100);
             if (confirmClear) ArmDanger(clear, "Tap again to delete all results");
-            Btn(c, "Lock researcher tools", () => { researcherUnlocked = false; researcherOpen = false; confirmClear = false; RefreshInPlace(); }, Bk.Secondary, Theme.Neutral, 30, 100);
+            ChangePinTools(c);
+            Btn(c, "Lock researcher tools", () => { researcherUnlocked = false; researcherOpen = false; confirmClear = false; changingPin = false; RefreshInPlace(); }, Bk.Secondary, Theme.Neutral, 30, 100);
+        }
+
+        /// <summary>Change PIN: the new 4 to 8 digit PIN typed twice, stored only as a salted SHA-256 hash.</summary>
+        void ChangePinTools(Transform c)
+        {
+            if (!changingPin)
+            {
+                Btn(c, "Change PIN", () => { changingPin = true; confirmClear = false; RefreshResearcher(); }, Bk.Secondary, Theme.Neutral, 30, 100);
+                return;
+            }
+            UIKit.MakeText(c, "<b>" + L10n.T("Change PIN") + "</b>", 28, Ink);
+            UIKit.MakeText(c, "Type a new PIN of 4 to 8 digits, then type it again.", 26, Sub);
+            var p1 = UIKit.MakeInput(c, L10n.T("New PIN"), InputField.ContentType.Pin, 100, 36);
+            p1.textComponent.color = Ink;
+            p1.characterLimit = 8;
+            var p2 = UIKit.MakeInput(c, L10n.T("New PIN again"), InputField.ContentType.Pin, 100, 36);
+            p2.textComponent.color = Ink;
+            p2.characterLimit = 8;
+            var msg = UIKit.MakeText(c, "", 26, Bad);
+            msg.gameObject.SetActive(false);
+            Btn(c, "Save new PIN", () =>
+            {
+                string a = (p1.text ?? "").Trim(), b = (p2.text ?? "").Trim();
+                string err = !ValidPin(a) ? "The PIN must be 4 to 8 digits." : a != b ? "The two PINs are not the same." : null;
+                if (err != null)
+                {
+                    Haptics.Error();
+                    msg.text = L10n.T(err);
+                    msg.gameObject.SetActive(true);
+                    p1.text = ""; p2.text = "";
+                    return;
+                }
+                PlayerPrefs.SetString(PinHashKey, PinHash(a));
+                PlayerPrefs.Save();
+                changingPin = false;
+                RefreshResearcher();
+                Toast("PIN changed");
+            }, Bk.Primary, Theme.Navy, 30, 100);
+            Btn(c, "Cancel", () => { changingPin = false; RefreshResearcher(); }, Bk.Secondary, Theme.Neutral, 30, 100);
         }
     }
 }
