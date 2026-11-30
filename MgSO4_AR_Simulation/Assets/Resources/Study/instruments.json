@@ -1,0 +1,478 @@
+{
+ "_readme": "Questionnaire wording for MgSO4 AR Sim. Edit the en / ar text here; the app reads this file at start. Keep n, subscale and id values. Set verified to false for any item whose wording is not yet confirmed: the app then shows a warning and the saved row records unverified=N. Change version whenever the wording changes, so each saved row can be matched to the wording it used.",
+ "version": "2026-11-30",
+ "instruments": [
+  {
+   "id": "lses",
+   "activity": "Self-efficacy",
+   "short_en": "L-SES",
+   "title_en": "Learning self-efficacy (L-SES)",
+   "title_ar": "الكفاءة الذاتية في التعلم (L-SES)",
+   "instructions_en": "Read each statement and choose how much you agree, from 1 (strongly disagree) to 5 (strongly agree). There are no right or wrong answers.",
+   "instructions_ar": "اقرأ كل عبارة واختر مدى موافقتك عليها، من 1 (لا أوافق بشدة) إلى 5 (أوافق بشدة). لا توجد إجابات صحيحة أو خاطئة.",
+   "citation": "Kang YN, et al. Development of a short and universal learning self-efficacy scale for clinical skills. PLoS ONE. 2019;14(1):e0209155. https://doi.org/10.1371/journal.pone.0209155 (open access; final 12-item scale in Table 5)",
+   "adaptation": "Published wording kept word for word. Only the quoted placeholders were replaced, as the authors allow in the Table 5 footnote (\"Users can replace the quoted phrases with target clinical skills\"): \"the clinical skill\" -> \"MgSO4 administration\", \"this\" course -> \"the MgSO4\" course, \"clinical skill\" -> \"MgSO4 administration skill\", \"clinical\" operations -> \"MgSO4\" operations. The proposal quotes freer versions (for example \"I believe I gain more from the MgSO4 lectures than from others\"); the research team should pick one wording and use it on paper and in the app. Table 5 labels the ends of the 1-5 scale only as Disagree and agree; the app uses the proposal's labels (1 = strongly disagree ... 5 = strongly agree).",
+   "arabic_status": "draft, needs validation by the research team",
+   "scale_min": 1,
+   "scale_max": 5,
+   "has_pre_post": true,
+   "pilot_only": false,
+   "anchors_en": [
+    "Strongly disagree",
+    "Disagree",
+    "Neutral",
+    "Agree",
+    "Strongly agree"
+   ],
+   "anchors_ar": [
+    "لا أوافق بشدة",
+    "لا أوافق",
+    "محايد",
+    "أوافق",
+    "أوافق بشدة"
+   ],
+   "subscales": [
+    {
+     "id": "cognitive",
+     "en": "Cognitive",
+     "ar": "المجال المعرفي"
+    },
+    {
+     "id": "affective",
+     "en": "Affective",
+     "ar": "المجال الوجداني"
+    },
+    {
+     "id": "psychomotor",
+     "en": "Psychomotor",
+     "ar": "المجال النفسحركي"
+    }
+   ],
+   "items": [
+    {
+     "n": 1,
+     "subscale": "cognitive",
+     "en": "I can recall how to perform MgSO4 administration.",
+     "ar": "أستطيع أن أتذكر كيف أُعطي كبريتات المغنيسيوم (MgSO4).",
+     "published": "I can recall how to perform \"the clinical skill\".",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 2,
+     "subscale": "cognitive",
+     "en": "I understand the content of MgSO4 administration and can demonstrate it to others.",
+     "ar": "أفهم محتوى إعطاء MgSO4 وأستطيع أن أؤديه أمام الآخرين كنموذج.",
+     "published": "I understand the content of \"the clinical skill\" and can demonstrate it to others.",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 3,
+     "subscale": "cognitive",
+     "en": "I can verbally explain the purpose and principle of operating MgSO4 administration.",
+     "ar": "أستطيع أن أشرح شفهيًا الهدف من إعطاء MgSO4 والمبدأ الذي يقوم عليه.",
+     "published": "I can verbally explain the purpose and principle of operating \"the clinical skill\".",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 4,
+     "subscale": "cognitive",
+     "en": "I can verbally explain the sequence and interrelationship between each step.",
+     "ar": "أستطيع أن أشرح شفهيًا ترتيب الخطوات والعلاقة بين كل خطوة وأخرى.",
+     "published": "I can verbally explain the sequence and interrelationship between each step.",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 5,
+     "subscale": "affective",
+     "en": "I think I spend more time on the MgSO4 course than on others.",
+     "ar": "أعتقد أنني أقضي في مقرر MgSO4 وقتًا أطول مما أقضيه في غيره.",
+     "published": "I think I spend more time on \"this\" course than on others.",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 6,
+     "subscale": "affective",
+     "en": "I think I gain more in the MgSO4 course than in others.",
+     "ar": "أعتقد أنني أستفيد من مقرر MgSO4 أكثر مما أستفيد من غيره.",
+     "published": "I think I gain more in \"this\" course than in others.",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 7,
+     "subscale": "affective",
+     "en": "I tend to pay more attention to information related to the MgSO4 course.",
+     "ar": "أميل إلى الاهتمام أكثر بالمعلومات المتعلقة بمقرر MgSO4.",
+     "published": "I tend to pay more attention to information related to \"this\" course.",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 8,
+     "subscale": "affective",
+     "en": "I tend to actively look for information related to the MgSO4 course.",
+     "ar": "أميل إلى البحث بنشاط عن المعلومات المتعلقة بمقرر MgSO4.",
+     "published": "I tend to actively look for information related to \"this\" course.",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 9,
+     "subscale": "psychomotor",
+     "en": "I can precisely imitate the instructor's steps and actions of MgSO4 administration.",
+     "ar": "أستطيع أن أقلّد بدقة خطوات المدرّب وحركاته عند إعطاء MgSO4.",
+     "published": "I can precisely imitate the instructor's steps and actions of \"the clinical skill\".",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 10,
+     "subscale": "psychomotor",
+     "en": "I can smoothly complete the operation steps of MgSO4 administration.",
+     "ar": "أستطيع أن أُكمل خطوات إعطاء MgSO4 بسلاسة.",
+     "published": "I can smoothly complete the operation steps of \"the clinical skill\".",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 11,
+     "subscale": "psychomotor",
+     "en": "I try to monitor my MgSO4 administration skill for improvements.",
+     "ar": "أحاول أن أراقب مهارتي في إعطاء MgSO4 لكي أحسّنها.",
+     "published": "I try to monitor my \"clinical skill\" for improvements.",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    },
+    {
+     "n": 12,
+     "subscale": "psychomotor",
+     "en": "I try to monitor my MgSO4 operations and make proper adjustments as needed.",
+     "ar": "أحاول أن أراقب ما أؤديه عند إعطاء MgSO4 وأُجري التعديلات المناسبة عند الحاجة.",
+     "published": "I try to monitor my \"clinical\" operations and make proper adjustments as needed.",
+     "source": "Kang et al. 2019, Table 5",
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "crs",
+   "activity": "Clinical reasoning",
+   "short_en": "CRS",
+   "title_en": "Clinical reasoning (CRS)",
+   "title_ar": "الاستدلال السريري (CRS)",
+   "instructions_en": "Read each statement and choose how much you agree, from 1 (strongly disagree) to 5 (strongly agree). There are no right or wrong answers.",
+   "instructions_ar": "اقرأ كل عبارة واختر مدى موافقتك عليها، من 1 (لا أوافق بشدة) إلى 5 (أوافق بشدة). لا توجد إجابات صحيحة أو خاطئة.",
+   "citation": "Huang HM, Huang CY, Lin KC, Yu CH, Cheng SF. Development and psychometric testing of the Clinical Reasoning Scale among nursing students enrolled in three types of programs in Taiwan. Journal of Nursing Research. 2023;31(2):e263. https://doi.org/10.1097/jnr.0000000000000547. Four domains of four items each (domain names as reported by Kunjan MK, et al. Cross-Cultural Adaptation and Psychometric Evaluation of the Arabic Clinical Reasoning Scale Among Nursing Students. Nursing Reports. 2026;16(7):214. https://doi.org/10.3390/nursrep16070214, which also publishes a validated Arabic version in its Supplementary File S2).",
+   "adaptation": "Item wording NOT verified. Proposal examples that the team can check against the original paper: \"I can notice patient's needs when I get in contact with the patient\"; \"I can notice patient's potential health concerns based on the clinical clues I have observed\"; \"My clinical practical experiences can help me detect a patient's health concerns\". Replace every placeholder with the exact wording, set verified to true, and consider the Arabic CRS of Kunjan et al. 2026 for the Arabic text.",
+   "arabic_status": "draft, needs validation by the research team",
+   "scale_min": 1,
+   "scale_max": 5,
+   "has_pre_post": true,
+   "pilot_only": false,
+   "anchors_en": [
+    "Strongly disagree",
+    "Disagree",
+    "Neutral",
+    "Agree",
+    "Strongly agree"
+   ],
+   "anchors_ar": [
+    "لا أوافق بشدة",
+    "لا أوافق",
+    "محايد",
+    "أوافق",
+    "أوافق بشدة"
+   ],
+   "subscales": [
+    {
+     "id": "awareness",
+     "en": "Awareness of clinical cues",
+     "ar": "الوعي بالدلائل السريرية"
+    },
+    {
+     "id": "confirmation",
+     "en": "Confirmation of clinical problems",
+     "ar": "التأكد من المشكلات السريرية"
+    },
+    {
+     "id": "action",
+     "en": "Determination and implementation of actions",
+     "ar": "تحديد الإجراءات وتنفيذها"
+    },
+    {
+     "id": "evaluation",
+     "en": "Evaluation and reflection",
+     "ar": "التقييم والتأمل"
+    }
+   ],
+   "items": [
+    {
+     "n": 1,
+     "subscale": "awareness",
+     "en": "[Item 1: research team to add the validated wording]",
+     "ar": "[البند 1: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 2,
+     "subscale": "awareness",
+     "en": "[Item 2: research team to add the validated wording]",
+     "ar": "[البند 2: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 3,
+     "subscale": "awareness",
+     "en": "[Item 3: research team to add the validated wording]",
+     "ar": "[البند 3: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 4,
+     "subscale": "awareness",
+     "en": "[Item 4: research team to add the validated wording]",
+     "ar": "[البند 4: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 5,
+     "subscale": "confirmation",
+     "en": "[Item 5: research team to add the validated wording]",
+     "ar": "[البند 5: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 6,
+     "subscale": "confirmation",
+     "en": "[Item 6: research team to add the validated wording]",
+     "ar": "[البند 6: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 7,
+     "subscale": "confirmation",
+     "en": "[Item 7: research team to add the validated wording]",
+     "ar": "[البند 7: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 8,
+     "subscale": "confirmation",
+     "en": "[Item 8: research team to add the validated wording]",
+     "ar": "[البند 8: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 9,
+     "subscale": "action",
+     "en": "[Item 9: research team to add the validated wording]",
+     "ar": "[البند 9: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 10,
+     "subscale": "action",
+     "en": "[Item 10: research team to add the validated wording]",
+     "ar": "[البند 10: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 11,
+     "subscale": "action",
+     "en": "[Item 11: research team to add the validated wording]",
+     "ar": "[البند 11: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 12,
+     "subscale": "action",
+     "en": "[Item 12: research team to add the validated wording]",
+     "ar": "[البند 12: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 13,
+     "subscale": "evaluation",
+     "en": "[Item 13: research team to add the validated wording]",
+     "ar": "[البند 13: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 14,
+     "subscale": "evaluation",
+     "en": "[Item 14: research team to add the validated wording]",
+     "ar": "[البند 14: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 15,
+     "subscale": "evaluation",
+     "en": "[Item 15: research team to add the validated wording]",
+     "ar": "[البند 15: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    },
+    {
+     "n": 16,
+     "subscale": "evaluation",
+     "en": "[Item 16: research team to add the validated wording]",
+     "ar": "[البند 16: يضيف فريق البحث الصياغة المعتمدة]",
+     "published": "",
+     "source": "not confirmed: the item wording of Huang et al. 2023 could not be read from an open source. Domain of this item number is assumed (4 items per domain, in order) and must be checked.",
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "pilot",
+   "activity": "Pilot feedback",
+   "short_en": "Pilot",
+   "title_en": "Pilot feedback",
+   "title_ar": "تقييم الدراسة الاستطلاعية",
+   "instructions_en": "You are in the pilot group. Tell us how the app worked for you, from 1 (strongly disagree) to 5 (strongly agree). Your answers help the team fix problems before the main study.",
+   "instructions_ar": "أنت ضمن مجموعة الدراسة الاستطلاعية. أخبرنا كيف كان التطبيق بالنسبة لك، من 1 (لا أوافق بشدة) إلى 5 (أوافق بشدة). تساعد إجاباتك الفريق على إصلاح المشكلات قبل الدراسة الأساسية.",
+   "citation": "Pilot objectives from the research proposal (El-Kurdy RM, et al., Faculty of Nursing, Mansoura University, 2026): applicability, clarity, visibility and time requirements. These statements were written for the app and are not a validated scale; the research team should review them.",
+   "adaptation": "",
+   "arabic_status": "draft, needs validation by the research team",
+   "scale_min": 1,
+   "scale_max": 5,
+   "has_pre_post": false,
+   "pilot_only": true,
+   "anchors_en": [
+    "Strongly disagree",
+    "Disagree",
+    "Neutral",
+    "Agree",
+    "Strongly agree"
+   ],
+   "anchors_ar": [
+    "لا أوافق بشدة",
+    "لا أوافق",
+    "محايد",
+    "أوافق",
+    "أوافق بشدة"
+   ],
+   "subscales": [
+    {
+     "id": "clarity",
+     "en": "Clarity",
+     "ar": "الوضوح"
+    },
+    {
+     "id": "applicability",
+     "en": "Applicability",
+     "ar": "قابلية التطبيق"
+    },
+    {
+     "id": "visibility",
+     "en": "Visibility",
+     "ar": "وضوح العرض"
+    },
+    {
+     "id": "time",
+     "en": "Time",
+     "ar": "الوقت"
+    }
+   ],
+   "items": [
+    {
+     "n": 1,
+     "subscale": "clarity",
+     "en": "The instructions in the app were clear.",
+     "ar": "كانت التعليمات في التطبيق واضحة.",
+     "published": "",
+     "source": "written for the app from the proposal's pilot objectives",
+     "verified": true
+    },
+    {
+     "n": 2,
+     "subscale": "clarity",
+     "en": "The questionnaire statements were easy to understand.",
+     "ar": "كانت عبارات الاستبيانات سهلة الفهم.",
+     "published": "",
+     "source": "written for the app from the proposal's pilot objectives",
+     "verified": true
+    },
+    {
+     "n": 3,
+     "subscale": "applicability",
+     "en": "The app content matches what I study about MgSO4 administration.",
+     "ar": "يتوافق محتوى التطبيق مع ما أدرسه عن إعطاء MgSO4.",
+     "published": "",
+     "source": "written for the app from the proposal's pilot objectives",
+     "verified": true
+    },
+    {
+     "n": 4,
+     "subscale": "applicability",
+     "en": "I could use the app without help.",
+     "ar": "استطعت استخدام التطبيق دون مساعدة.",
+     "published": "",
+     "source": "written for the app from the proposal's pilot objectives",
+     "verified": true
+    },
+    {
+     "n": 5,
+     "subscale": "visibility",
+     "en": "The text on the screen was easy to read.",
+     "ar": "كان النص على الشاشة سهل القراءة.",
+     "published": "",
+     "source": "written for the app from the proposal's pilot objectives",
+     "verified": true
+    },
+    {
+     "n": 6,
+     "subscale": "visibility",
+     "en": "I could see the objects in the AR or 3D scene clearly.",
+     "ar": "استطعت رؤية الأدوات في مشهد الواقع المعزز أو العرض ثلاثي الأبعاد بوضوح.",
+     "published": "",
+     "source": "written for the app from the proposal's pilot objectives",
+     "verified": true
+    },
+    {
+     "n": 7,
+     "subscale": "time",
+     "en": "The time needed for all the activities was acceptable.",
+     "ar": "كان الوقت اللازم لكل الأنشطة مقبولًا.",
+     "published": "",
+     "source": "written for the app from the proposal's pilot objectives",
+     "verified": true
+    }
+   ]
+  }
+ ]
+}

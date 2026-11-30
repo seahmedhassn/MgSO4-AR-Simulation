@@ -57,6 +57,7 @@ namespace MgSO4AR
         static RectTransform Card(Transform parent, int pad = 36, float spacing = 18, Color? classicColor = null, Color? bedsideColor = null)
         {
             if (C) return UIKit.Card(parent, classicColor, pad, spacing);
+            if (pad > 0) pad = MenuUI.Inset;      // one inner padding for every Bedside sheet
             var s = MenuUI.Sheet(parent, pad, pad, spacing);
             if (bedsideColor.HasValue) s.GetComponent<Image>().color = bedsideColor.Value;
             return s;
@@ -112,7 +113,9 @@ namespace MgSO4AR
             AppSettings.Changed += OnPrefsChanged;
             BuildChrome();
             Go(Home, false);
-            if (!splashShown && Array.IndexOf(Environment.GetCommandLineArgs(), "-autoshot") < 0) Splash.ShowOnce(canvas);
+            MaybeShowVersionPanel();        // once per version, under the splash (MenuController.Research.cs)
+            OpenPendingTopic();             // a Learn topic asked for by the AR debrief (MenuController.Progress.cs)
+            if (!splashShown && Array.IndexOf(Environment.GetCommandLineArgs(), "-autoshot") < 0 && !SelfTest.Running) Splash.ShowOnce(canvas);
             splashShown = true;
         }
 
@@ -234,6 +237,7 @@ namespace MgSO4AR
             UIKit.Anchor(line.rectTransform, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 3));
             var h = UIKit.HStack(header, 16, 16);
             h.childForceExpandWidth = false;
+            h.childForceExpandHeight = false;       // keeps the round avatar and logo round (they were stretched to the bar height)
             h.childAlignment = TextAnchor.MiddleLeft;
             MenuUI.Mirror(h);
             backBtn = UIKit.MakeButton(header, "", Theme.Neutral, Back, 44, 98);
@@ -241,7 +245,7 @@ namespace MgSO4AR
             var bi = UIKit.MakeIcon(backBtn.transform, "back", Theme.Text, 44);
             Center(bi);
             if (L10n.IsRTL) bi.rectTransform.localScale = new Vector3(-1, 1, 1);
-            headerTitle = UIKit.MakeText(header, "", 40, Theme.Text, FontStyle.Bold, L10n.IsRTL ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+            headerTitle = UIKit.MakeText(header, "", 40, Theme.Text, FontStyle.Bold, TextAnchor.MiddleLeft);     // LText mirrors it in Arabic
             UIKit.LE(headerTitle, 98, 98, -1, -1, 1);
             homeLogo = UIKit.IconBadge(header, "heart", Theme.Primary, 84);
             homeLogo.transform.SetSiblingIndex(1);
@@ -253,6 +257,7 @@ namespace MgSO4AR
             gearBtn = gear.gameObject;
             var avatar = UIKit.MakeButton(header, "", Theme.Tint(Theme.Blue, 0.18f), () => Go(ParticipantPage), 24, 84);
             ((Image)avatar.targetGraphic).sprite = UIKit.Circle; ((Image)avatar.targetGraphic).type = Image.Type.Simple;
+            ((Image)avatar.targetGraphic).preserveAspect = true;
             UIKit.LE(avatar, 84, 84, -1, 84);
             var avIc = UIKit.MakeIcon(avatar.transform, "user", Theme.Blue, 44);
             Center(avIc);
@@ -279,8 +284,17 @@ namespace MgSO4AR
             Center(bi);
             if (L10n.IsRTL) bi.rectTransform.localScale = new Vector3(-1, 1, 1);
 
-            headerTitle = UIKit.MakeText(header, "", 36, Pal.Ink, FontStyle.Bold, L10n.IsRTL ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+            headerTitle = UIKit.MakeText(header, "", 36, Pal.Ink, FontStyle.Bold, TextAnchor.MiddleLeft);     // LText mirrors it in Arabic
             UIKit.LE(headerTitle, 98, 98, -1, -1, 1);
+
+            // screenshot and share (new app, Bedside design only: ScreenShare.cs)
+            if (ScreenShare.Available)
+            {
+                var shot = UIKit.NewRect("Screenshot", header);
+                UIKit.LE(shot, 98, 98, -1, 98);
+                MenuUI.Tappable(shot.gameObject, () => ScreenShare.Take(Toast, shot.gameObject));
+                Center(UIKit.MakeIcon(shot, "camera", Pal.Ink, 48));
+            }
 
             var help = UIKit.NewRect("HowToUse", header);
             UIKit.LE(help, 98, 98, -1, 98);
@@ -471,6 +485,12 @@ namespace MgSO4AR
                 case "participant": return ParticipantPage;
                 case "settings": return SettingsPage;
                 case "case": return CasePage;
+                case "questionnaires": return QuestionnairesPage;
+                case "whatsnew": return WhatsNewPage;
+                case "updates": return UpdateHistoryPage;
+                case "progress": return ProgressPage;
+                case "progress_last": return LatestAttemptPage();
+                case "guide": return GuidePage;
                 default: return null;
             }
         }
@@ -487,6 +507,7 @@ namespace MgSO4AR
         public void DebugOpen(string page)
         {
             history.Clear(); forward.Clear(); current = null;
+            CloseOverlay();
             var p = PageFor(page);
             if (p != null) Go(p); else Go(Home, false);
         }
@@ -495,6 +516,7 @@ namespace MgSO4AR
         public void DebugInner(string what)
         {
             history.Clear(); forward.Clear(); current = null;
+            CloseOverlay();       // a capture must not stay under the previous one's overlay (marker)
             var rnd = new System.Random(7);
             switch (what)
             {
@@ -528,6 +550,10 @@ namespace MgSO4AR
                     quizIndex = quizOrder.Count; quizStart = Time.time - 540f;
                     Go(QuizResult);
                     break;
+                case "lses_form":
+                    var lses = StudyInstruments.Get(StudyInstruments.SelfEfficacy);
+                    if (lses != null) StartForm(lses, StudyInstruments.Pre); else Go(QuestionnairesPage);
+                    break;
                 case "marker":
                     Go(HowToPage);
                     ShowMarkerFullscreen();
@@ -537,6 +563,10 @@ namespace MgSO4AR
                     break;
                 case "settings":
                     Go(SettingsPage);
+                    break;
+                case "guide_answer":
+                    guideQuery = L10n.T("What are the signs of magnesium toxicity?");
+                    Go(GuidePage);
                     break;
             }
         }

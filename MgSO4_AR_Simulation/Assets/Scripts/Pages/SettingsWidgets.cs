@@ -49,14 +49,14 @@ namespace MgSO4AR
             if (rc != null) rc.N++;
             var row = UIKit.NewRect("SettingRow", group);
             var v = UIKit.VStack(row, spacing, 0);
-            if (!C) v.padding = new RectOffset(32, 32, 26, 26);
+            if (!C) v.padding = new RectOffset(MenuUI.Inset, MenuUI.Inset, 26, 26);
             return row;
         }
 
         /// <summary>Label with an optional description; returns the column so a control can sit beside it.</summary>
         static RectTransform Labels(Transform parent, string label, string desc)
         {
-            var col = MenuUI.Column(parent, 4);
+            var col = MenuUI.Column(parent, 6);
             UIKit.MakeText(col, label, 30, Ink, C ? FontStyle.Bold : FontStyle.Normal);
             if (!string.IsNullOrEmpty(desc)) UIKit.MakeText(col, desc, 24, Sub);
             return col;
@@ -253,28 +253,34 @@ namespace MgSO4AR
         /// onRelease runs once when the finger lifts (save the value and Preview there).</summary>
         public static SliderHandle SliderRow(Transform row, string label, float value, bool enabled, Action<float> onChange, Action onRelease)
         {
+            // the label sits clear of the description above and close to its own slider
             var holder = UIKit.NewRect("SliderRow", row);
-            UIKit.VStack(holder, 4, 0);
+            var hv = UIKit.VStack(holder, 2, 0);
+            hv.padding = new RectOffset(0, 0, 10, 0);
             var g = holder.gameObject.AddComponent<CanvasGroup>();
-            UIKit.MakeText(holder, label, 24, Sub);
-            var s = UIKit.MakeSlider(holder, 0f, 1f, Mathf.Clamp01(value), v => onChange?.Invoke(v), 84);
+            UIKit.MakeText(holder, label, 26, Ink);
+            // round 48 px knob on a 10 px track; fills from the right in Arabic
+            var s = UIKit.MakeSlider(holder, 0f, 1f, Mathf.Clamp01(value), v => onChange?.Invoke(v), 64, true, 48f, 10f);
             if (!C)
             {
                 var bg = s.transform.Find("Background");
                 if (bg != null) { var im = bg.GetComponent<Image>(); if (im != null) im.color = Pal.Hairline; }
                 if (s.fillRect != null) { var fi = s.fillRect.GetComponent<Image>(); if (fi != null) fi.color = Pal.Teal; }
-                if (s.handleRect != null)
-                {
-                    var hi = s.handleRect.GetComponent<Image>();
-                    if (hi != null) { hi.color = Color.white; var bd = Widgets.Border(hi.transform, Pal.Hairline); bd.raycastTarget = false; }
-                }
             }
             if (s.handleRect != null)
             {
-                // a round knob: fixed square size, centred vertically (the slider only drives the x anchors)
-                s.handleRect.anchorMin = new Vector2(s.handleRect.anchorMin.x, 0.5f);
-                s.handleRect.anchorMax = new Vector2(s.handleRect.anchorMax.x, 0.5f);
-                s.handleRect.sizeDelta = new Vector2(56, 56);
+                var hi = s.handleRect.GetComponent<Image>();
+                if (hi != null)
+                {
+                    // the knob is a 48 px circle in the hairline colour with a white 44 px face on it:
+                    // a 2 px round edge, so the white knob reads on a white sheet
+                    hi.color = C ? Theme.Border : Pal.BoxOpen;
+                    var face = UIKit.NewRect("Face", hi.transform).gameObject.AddComponent<Image>();
+                    face.sprite = UIKit.Circle; face.type = Image.Type.Simple; face.preserveAspect = true;
+                    face.color = Color.white; face.raycastTarget = false;
+                    var fr = face.rectTransform; fr.anchorMin = fr.anchorMax = new Vector2(0.5f, 0.5f);
+                    fr.sizeDelta = new Vector2(44f, 44f);
+                }
             }
             var rel = s.gameObject.AddComponent<SliderRelease>();
             rel.OnRelease = onRelease;

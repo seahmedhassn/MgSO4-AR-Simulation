@@ -1,6 +1,6 @@
 @echo off
 REM ==========================================================================
-REM  MgSO4 AR Sim - build helper. Leave this window open while building:
+REM  MgSO4 AR Sim - build helper. Leave this window open during remote builds:
 REM  it runs build_android.bat each time BuildLogs\request.txt appears.
 REM  Close the window (or press Ctrl+C) to stop.
 REM ==========================================================================

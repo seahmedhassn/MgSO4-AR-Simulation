@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: c25aa9959542f294fb3aeefd6045b4ae
+guid: 08123184386f42f40a14de3f1472b94a
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Inter
+  - IBM Plex Sans Arabic
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

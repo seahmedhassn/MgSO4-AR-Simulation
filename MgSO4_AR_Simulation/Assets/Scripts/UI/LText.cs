@@ -14,6 +14,9 @@ namespace MgSO4AR
     ///   reordered right to left (uGUI can do neither); they use an Arabic OS font.
     /// - While Arabic is selected, left/right alignment is mirrored.
     /// - Base font sizes below 50 follow AppSettings.TextScale (large text setting).
+    /// - Arabic is set a little larger (ArabicScale) with more line spacing (ArabicLineSpacing): Naskh
+    ///   letters are small for their point size and need room for dots and marks above and below.
+    /// - Arabic text is shaped whatever the UI language (the "العربية" choice on an English screen too).
     /// Refreshes itself on L10n.Changed, AppSettings.Changed and when its width changes.
     /// </summary>
     public class LText : Text
@@ -23,11 +26,25 @@ namespace MgSO4AR
         // Android reports names like "NotoNaskhArabicUI-Regular", which the display names above may not match.
         static readonly string[] ArabicFontPatterns = { "NaskhArabicUI", "NaskhArabic", "SansArabicUI", "SansArabic", "Segoe UI", "Tahoma", "Arial" };
         static Font arabicFont;
+        static bool rebuildHooked;
         static bool arabicFontTried;
+
+        /// <summary>Arabic size and line spacing relative to the Latin text of the same role.</summary>
+        public const float ArabicScale = 1.04f, ArabicLineSpacing = 1.15f;
+
+        /// <summary>Added after each space next to an Arabic word (hair space): Arabic system fonts have
+        /// very narrow word spaces, so words seem to run together. A font without the glyph draws nothing.</summary>
+        const string ArabicWordGap = "\u200A";
+        /// <summary>Arabic face: the bundled IBM Plex Sans Arabic (AppFonts), else an Arabic font of the OS.</summary>
         public static Font ArabicFont
         {
             get
             {
+                if (AppFonts.HasArabic)
+                {
+                    if (!rebuildHooked) { rebuildHooked = true; Font.textureRebuilt += OnFontTextureRebuilt; }
+                    return AppFonts.ArabicRegular;
+                }
                 if (arabicFont == null && !arabicFontTried)
                 {
                     arabicFontTried = true;     // create once; do not retry every call if it fails
@@ -40,12 +57,27 @@ namespace MgSO4AR
                             chosen = string.Join(", ", ArabicFontNames);
                             arabicFont = Font.CreateDynamicFontFromOSFont(ArabicFontNames, 32);
                         }
+                        if (arabicFont != null && !rebuildHooked) { rebuildHooked = true; Font.textureRebuilt += OnFontTextureRebuilt; }
                         Debug.Log("[MgSO4] Arabic font: " + (arabicFont != null ? chosen : "none"));
                     }
                     catch (System.Exception e) { Debug.LogWarning("[LText] Arabic font: " + e.Message); }
                 }
                 return arabicFont;
             }
+        }
+
+        /// <summary>
+        /// The OS font's glyph atlas grows the first time new letters or sizes are requested. uGUI then
+        /// re-generates the text but can keep the old atlas texture on the CanvasRenderer, so the letters
+        /// show as fragments (seen with a single Arabic label on an English screen). Re-apply everything
+        /// that uses the font on the next frame.
+        /// </summary>
+        static bool fontRebuilt;
+        static void OnFontTextureRebuilt(Font f)
+        {
+            if (f == null || (f != arabicFont && !AppFonts.IsArabicFace(f))) return;
+            fontRebuilt = true;
+            LTextReflow.Ensure();
         }
 
         static string PickArabicFontName()
@@ -71,6 +103,7 @@ namespace MgSO4AR
         TextAnchor baseAlign, appliedAlign;
         HorizontalWrapMode baseWrap, appliedWrap;
         int baseSize = -1, appliedSize = -1;
+        float baseLine = 1f, appliedLine = -1f;
         bool captured;
         float lastWidth = -1f;
         bool arabicLayout;
@@ -122,7 +155,8 @@ namespace MgSO4AR
         protected override void OnPopulateMesh(VertexHelper toFill)
         {
             // font, size or alignment changed from outside since the last refresh: re-apply next frame
-            if (captured && Application.isPlaying && (font != appliedFont || fontSize != appliedSize || alignment != appliedAlign || fontStyle != appliedStyle))
+            if (captured && Application.isPlaying && (font != appliedFont || fontSize != appliedSize || alignment != appliedAlign || fontStyle != appliedStyle
+                || horizontalOverflow != appliedWrap || !Mathf.Approximately(lineSpacing, appliedLine)))
             {
                 pending.Add(this);
                 LTextReflow.Ensure();
@@ -139,6 +173,7 @@ namespace MgSO4AR
             if (!captured || alignment != appliedAlign) baseAlign = alignment;
             if (!captured || horizontalOverflow != appliedWrap) baseWrap = horizontalOverflow;
             if (!captured || fontSize != appliedSize) baseSize = fontSize;
+            if (!captured || !Mathf.Approximately(lineSpacing, appliedLine)) baseLine = lineSpacing;
             captured = true;
         }
 
@@ -148,23 +183,35 @@ namespace MgSO4AR
             Capture();
             seenVersion = version;
 
-            // size
-            int size = baseSize < 50 ? Mathf.RoundToInt(baseSize * AppSettings.TextScale) : baseSize;
-            if (fontSize != size) fontSize = size;
-            appliedSize = size;
-
             string shown = L10n.T(source);
             bool hasArabic = ArabicShaper.ContainsArabic(shown);
             arabicLayout = hasArabic;
+            bool arabicFace = hasArabic && ArabicFont != null;
+
+            // size
+            int size = baseSize < 50 ? Mathf.RoundToInt(baseSize * AppSettings.TextScale) : baseSize;
+            if (arabicFace) size = Mathf.RoundToInt(size * ArabicScale);
+            if (fontSize != size) fontSize = size;
+            appliedSize = size;
+
+            // line spacing
+            float ls = arabicFace ? baseLine * ArabicLineSpacing : baseLine;
+            if (!Mathf.Approximately(lineSpacing, ls)) lineSpacing = ls;
+            appliedLine = ls;
 
             // font
             Font f = baseFont;
             FontStyle st = baseStyle;
-            if (hasArabic && ArabicFont != null)
+            if (arabicFace)
             {
-                f = ArabicFont;
-                if (baseFont != null && baseFont == UIKit.FontBold && st == FontStyle.Normal) st = FontStyle.Bold;
-                else if (baseFont != null && baseFont == UIKit.FontBold && st == FontStyle.Italic) st = FontStyle.BoldAndItalic;
+                var weighted = AppFonts.ArabicFor(baseFont);     // same weight as the Latin face
+                if (weighted != null) f = weighted;
+                else
+                {
+                    f = ArabicFont;      // OS font: only one face, so bold is synthesized
+                    if (baseFont != null && baseFont == UIKit.FontBold && st == FontStyle.Normal) st = FontStyle.Bold;
+                    else if (baseFont != null && baseFont == UIKit.FontBold && st == FontStyle.Italic) st = FontStyle.BoldAndItalic;
+                }
             }
             if (font != f) font = f;
             if (fontStyle != st) fontStyle = st;
@@ -222,7 +269,7 @@ namespace MgSO4AR
         {
             if (font == null) return 0f;
             float max = 0f;
-            foreach (var para in ArabicShaper.Shape(logical).Replace("\r\n", "\n").Split('\n'))
+            foreach (var para in Widen(ArabicShaper.Shape(logical)).Replace("\r\n", "\n").Split('\n'))
                 if (para.Length > 0) max = Mathf.Max(max, Measure(para));
             return max;
         }
@@ -253,7 +300,7 @@ namespace MgSO4AR
         /// <summary>Shapes, wraps (width &gt; 0) and reorders logical text into visual lines.</summary>
         string Layout(string logical, float width)
         {
-            string shaped = ArabicShaper.Shape(logical);
+            string shaped = Widen(ArabicShaper.Shape(logical));
             var state = new ArabicShaper.TagState();
             var outSb = new StringBuilder(shaped.Length + 32);
             var paragraphs = shaped.Replace("\r\n", "\n").Split('\n');
@@ -279,7 +326,7 @@ namespace MgSO4AR
                     outSb.Append(ArabicShaper.ToVisual(line.ToString(), state));
                     firstLine = false;
                     line.Length = 0;
-                    line.Append(word);
+                    line.Append(word.TrimStart(ArabicWordGap[0]));     // no gap at the start of a line
                 }
                 if (line.Length > 0)
                 {
@@ -288,6 +335,30 @@ namespace MgSO4AR
                 }
             }
             return outSb.ToString();
+        }
+
+        /// <summary>Adds ArabicWordGap after every space that touches an Arabic letter (not inside tags,
+        /// and not between two Latin words or numbers such as "G2 P1" or "4 g").</summary>
+        static string Widen(string shaped)
+        {
+            if (shaped.IndexOf(' ') < 0) return shaped;
+            if (AppFonts.HasArabic) return shaped;     // IBM Plex Sans Arabic has proper word spaces (and no hair space glyph)
+            var sb = new StringBuilder(shaped.Length + 16);
+            for (int i = 0; i < shaped.Length; i++)
+            {
+                char c = shaped[i];
+                if (c == '<')
+                {
+                    int len = ArabicShaper.TagLength(shaped, i);
+                    if (len > 0) { sb.Append(shaped, i, len); i += len - 1; continue; }
+                }
+                sb.Append(c);
+                if (c != ' ') continue;
+                bool prevAr = i > 0 && ArabicShaper.IsArabicChar(shaped[i - 1]);
+                bool nextAr = i + 1 < shaped.Length && ArabicShaper.IsArabicChar(shaped[i + 1]);
+                if (prevAr || nextAr) sb.Append(ArabicWordGap);
+            }
+            return sb.ToString();
         }
 
         protected override void OnRectTransformDimensionsChange()
@@ -303,6 +374,12 @@ namespace MgSO4AR
 
         internal static void FlushPending()
         {
+            if (fontRebuilt)
+            {
+                fontRebuilt = false;
+                foreach (var t in Resources.FindObjectsOfTypeAll<LText>())
+                    if (t != null && t.isActiveAndEnabled && t.arabicLayout && (t.font == arabicFont || AppFonts.IsArabicFace(t.font))) t.SetAllDirty();
+            }
             if (pending.Count == 0) return;
             var list = new List<LText>(pending);
             pending.Clear();

@@ -14,6 +14,7 @@ namespace MgSO4AR
         // ================================================================== learn
         void LearnPage()
         {
+            if (LockedForControl("Learn")) return;
             SetTitle("Learn");
             UIKit.MakeText(body, "Tap a topic to open it.", 28, Sub);
             var cards = ClinicalContent.Cards;
@@ -28,7 +29,7 @@ namespace MgSO4AR
                     if (content == null)
                     {
                         content = UIKit.NewRect("Body", container);
-                        UIKit.VStack(content, 14, 34);
+                        UIKit.VStack(content, 14, C ? 34 : MenuUI.Inset);
                         UIKit.MakeText(content, L10n.T(cc.Body), 30, Ink);
                         UIKit.MakeText(content, ClinicalContent.SourceLine(cc.Source), 24, Sub);
                         StudyProgress.MarkRead(idx, cards.Length);
@@ -38,14 +39,14 @@ namespace MgSO4AR
                 };
                 if (C)
                 {
-                    var b = UIKit.MakeButton(container, L10n.T(cc.Title), Theme.Surface, null, 34, -1, Theme.Text, L10n.IsRTL ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+                    var b = UIKit.MakeButton(container, L10n.T(cc.Title), Theme.Surface, null, 34, -1, Theme.Text, TextAnchor.MiddleLeft);
                     b.Label().fontStyle = FontStyle.Bold;
                     b.onClick.AddListener(() => toggle());
                 }
                 else
                 {
-                    var row = MenuUI.HRow(container, 20, 34, 30, 28, 30);
-                    var t = UIKit.MakeText(row.transform, L10n.T(cc.Title), 32, Pal.Ink, FontStyle.Bold);
+                    var row = MenuUI.HRow(container, 20, MenuUI.Inset, 30, MenuUI.Inset, 30);
+                    var t = UIKit.MakeText(row.transform, L10n.T(cc.Title), 30, Pal.Ink, FontStyle.Bold);
                     UIKit.LE(t, -1, -1, -1, -1, 1);
                     var read = StudyProgress.ReadCount(cards.Length) > 0 && IsRead(idx);
                     if (read) UIKit.MakeIcon(row.transform, "check", Pal.Green, 32);
@@ -69,6 +70,8 @@ namespace MgSO4AR
             public string OrderTpl, AskTpl, SolTpl, Unit;
             public object[] OrderArgs = new object[0], AskArgs = new object[0], SolArgs = new object[0];
             public float Answer;
+            public int Type = -1;       // question type for My progress (ProgressAnalysis.DoseTypeNames)
+            public int Result = -1;     // 1 = right on the first try, 2 = on the second try, 0 = not solved, -1 = not reached
             public string Order => string.IsNullOrEmpty(OrderTpl) ? "" : string.Format(L10n.T(OrderTpl), OrderArgs);
             public string Ask => string.Format(L10n.T(AskTpl), AskArgs);
             public string Solution => string.Format(L10n.T(SolTpl), SolArgs);
@@ -81,13 +84,14 @@ namespace MgSO4AR
 
         void NewDoseSet(System.Random rnd, bool shuffle)
         {
-            var qs = Enumerable.Range(0, DoseCount).Select(i => GenDose(rnd, i % 6));
+            var qs = Enumerable.Range(0, DoseCount).Select(i => { var q = GenDose(rnd, i % 6); if (q.Type < 0) q.Type = i % 6; return q; });
             doseQs = (shuffle ? qs.OrderBy(_ => rnd.Next()) : qs).ToList();
             doseIndex = 0; doseScore = 0; doseStart = Time.time; doseSaved = false;
         }
 
         void DosePage()
         {
+            if (LockedForControl("Dose calculations")) return;
             SetTitle("Dose calculations");
             var c = Card(body);
             UIKit.MakeText(c, string.Format(L10n.T("{0} practice calculations"), DoseCount), 36, Ink, FontStyle.Bold);
@@ -177,7 +181,7 @@ namespace MgSO4AR
                     float ml = new[] { 5f, 10f, 12f }[r.Next(3)];
                     return new DoseQ
                     {
-                        AskTpl = "How many grams of MgSO4 are in {0} mL of MgSO4 50%?", AskArgs = new object[] { F(ml) },
+                        AskTpl = "How many grams of MgSO4 are in {0} mL of MgSO4 50%?", AskArgs = new object[] { F(ml) }, Type = 6,
                         Unit = "g", Answer = ml * 0.5f,
                         SolTpl = "{0} mL x 0.5 g/mL = {1} g", SolArgs = new object[] { F(ml), F(ml * 0.5f) }
                     };
@@ -206,7 +210,7 @@ namespace MgSO4AR
             if (!C)
             {
                 MenuUI.GroupTitle(body, "Your calculation");
-                padParent = MenuUI.Sheet(body, 28, 28, 0);
+                padParent = MenuUI.Sheet(body, MenuUI.Inset, 28, 0);
             }
             kp = Widgets.MakeKeypad(padParent, L10n.T(q.Unit), val =>
             {
@@ -218,6 +222,7 @@ namespace MgSO4AR
                 if (ok || doseAttempts >= 2)
                 {
                     done = true;
+                    q.Result = ok ? doseAttempts : 0;
                     if (ok && doseAttempts == 1) doseScore++;
                     if (ok) Haptics.Success(); else Haptics.Error();
                     var card = Card(fb, 36, 18, ok ? Theme.SuccessBg : Theme.DangerBg, ok ? Pal.GreenSoft : Pal.RedSoft);
@@ -243,17 +248,17 @@ namespace MgSO4AR
         void PrescriptionSheet(Transform parent, DoseQ q)
         {
             var sheet = MenuUI.Sheet(parent, 0, 0, 0);
-            var head = MenuUI.HRow(sheet, 18, 34, 24, 34, 18);
+            var head = MenuUI.HRow(sheet, 18, MenuUI.Inset, 24, MenuUI.Inset, 18);
             var rx = UIKit.MakeText(head.transform, "Rx", 40, Pal.Teal, FontStyle.Bold, TextAnchor.MiddleLeft);
             rx.horizontalOverflow = HorizontalWrapMode.Overflow;
             var ht = UIKit.MakeText(head.transform, "Prescription", 26, Pal.Sub, FontStyle.Bold, TextAnchor.MiddleLeft);
             UIKit.LE(ht, -1, -1, -1, -1, 1);
             var no = UIKit.MakeText(head.transform, string.Format(L10n.T("{0} of {1}"), doseIndex + 1, doseQs.Count), 24, Pal.Sub, FontStyle.Normal, TextAnchor.MiddleRight);
             no.horizontalOverflow = HorizontalWrapMode.Overflow;
-            MenuUI.Hair(sheet, 34);
+            MenuUI.Hair(sheet, MenuUI.Inset);
             var bodyCol = UIKit.NewRect("Order", sheet);
             var v = UIKit.VStack(bodyCol, 16, 0);
-            v.padding = new RectOffset(34, 34, 22, 28);
+            v.padding = new RectOffset(MenuUI.Inset, MenuUI.Inset, 22, 28);
             if (!string.IsNullOrEmpty(q.Order)) UIKit.MakeText(bodyCol, q.Order, 32, Pal.Ink);
             if (!string.IsNullOrEmpty(q.Order)) MenuUI.Hair(bodyCol, 0);
             UIKit.MakeText(bodyCol, q.Ask, 32, Pal.Ink, FontStyle.Bold);
@@ -267,7 +272,9 @@ namespace MgSO4AR
             if (!doseSaved)
             {
                 doseSaved = true;
-                ResultsStore.Save(new SessionRecord { Activity = "Dose Practice", Mode = "-", Score = doseScore, MaxScore = doseQs.Count, DurationSec = dur });
+                // per-question results for My progress (ProgressHistory.DoseItems), in English
+                string items = "items=" + string.Join(",", doseQs.Select(q => q.Type.ToString(CultureInfo.InvariantCulture) + ":" + (q.Result < 0 ? "-" : q.Result.ToString(CultureInfo.InvariantCulture))));
+                ResultsStore.Save(new SessionRecord { Activity = "Dose Practice", Mode = "-", Score = doseScore, MaxScore = doseQs.Count, DurationSec = dur, Details = items });
             }
             var c = Card(body, 30, 10);
             var dr = UIKit.Row(c, 300, 30);
@@ -280,6 +287,7 @@ namespace MgSO4AR
             string fmt = string.Format(L10n.T("{0} of {1} correct on the first try"), "{0:0}", doseQs.Count);
             if (C || Moving) CountUp.On(big, doseScore, fmt); else big.text = string.Format(fmt, doseScore);
             UIKit.MakeText(c, string.Format(L10n.T("Time: {0} min"), (dur / 60f).ToString("0.0", CultureInfo.InvariantCulture)), 28, Sub);
+            ShortAnalysis("Dose Practice");       // MenuController.Progress.cs
             Btn(body, "Practise again", () => { history.Clear(); forward.Clear(); current = null; Go(DosePage); }, Bk.Primary, Theme.Primary, 36, 120);
             Btn(body, "Back to home", GoHome, Bk.Secondary, Theme.Neutral, 36, 120);
         }
@@ -304,7 +312,7 @@ namespace MgSO4AR
                 "\n<b>" + L10n.T("Practice:") + "</b> " + L10n.T("the questions are shuffled and you see the answer after each one."), 28, Sub);
             QuizButton("Pre-test", ModePre, StudyProgress.PreTest, Theme.Blue);
             QuizButton("Post-test", ModePost, StudyProgress.Quiz, Theme.Orange);
-            QuizButton("Practice with feedback", ModePractice, StudyProgress.Practice, Theme.Primary);
+            if (!Participant.IsControl) QuizButton("Practice with feedback", ModePractice, StudyProgress.Practice, Theme.Primary);
         }
 
         void QuizButton(string label, string mode, string key, Color classicColor)
@@ -317,6 +325,7 @@ namespace MgSO4AR
 
         void StartQuiz(string m)
         {
+            if (m == ModePractice && Participant.IsControl) { Toast("Not available for the control group"); return; }
             quizMode = m;
             int n = ClinicalContent.Quiz.Length;
             quizOrder = Enumerable.Range(0, n).ToList();
@@ -422,6 +431,7 @@ namespace MgSO4AR
             UIKit.MakeText(tc, "<b>" + L10n.T("By topic") + "</b>", 32, Ink);
             foreach (var g in byTopic)
                 UIKit.MakeText(tc, string.Format(L10n.T("{0}: {1} of {2}"), L10n.T(g.Key), g.Count(x => x.ok), g.Count()), 28, Ink);
+            ShortAnalysis(quizMode);      // MenuController.Progress.cs
 
             if (quizMode == ModePractice)
             {

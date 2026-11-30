@@ -30,20 +30,27 @@ namespace MgSO4AR
             L10n.SetLanguage(ar ? "ar" : "en");
             Directory.CreateDirectory(dir);
             PlayerPrefs.SetString(AppSettings.KeyARMode, "3D");   // "tracking_mode_user": always the 3D view
-            yield return new WaitForSeconds(1.5f);
+            yield return new WaitForSeconds(2.5f);     // the monitor trace draws, then the readings fade in
             yield return Shot("01_home");
             var menu = FindFirstObjectByType<MenuController>();
-            foreach (var p in new[] { "learn", "dose", "quiz", "results", "help", "participant", "settings", "case" })
+            foreach (var p in new[] { "learn", "dose", "quiz", "results", "help", "participant", "settings", "case", "questionnaires", "whatsnew", "updates", "progress", "guide" })
             {
                 menu.DebugOpen(p);
                 yield return new WaitForSeconds(0.6f);
                 yield return Shot("02_" + p);
             }
-            foreach (var p in new[] { "learn_open", "dose_question", "dose_result", "quiz_question", "quiz_feedback", "quiz_result", "marker" })
+            foreach (var p in new[] { "learn_open", "dose_question", "dose_result", "quiz_question", "quiz_feedback", "quiz_result", "lses_form", "marker", "guide_answer" })
             {
                 menu.DebugInner(p);
                 yield return new WaitForSeconds(0.9f);
                 yield return Shot("02b_" + p);
+            }
+            // My progress again, now with the dose and test results saved by the screens above
+            foreach (var p in new[] { "progress", "progress_last" })
+            {
+                menu.DebugOpen(p);
+                yield return new WaitForSeconds(0.6f);
+                yield return Shot("02c_" + p);
             }
             menu.DebugOpen("home");
             yield return new WaitForSeconds(0.6f);

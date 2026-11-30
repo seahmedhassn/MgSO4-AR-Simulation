@@ -17,7 +17,11 @@ namespace MgSO4AR
             if (C) HomeClassic(); else HomeBedside();
         }
 
-        static void OpenSimulation() => SceneManager.LoadScene("ARSim");
+        void OpenSimulation()
+        {
+            if (Participant.IsControl) { Go(ControlLockedPage); return; }     // control group: no AR (MenuController.Research.cs)
+            SceneManager.LoadScene("ARSim");
+        }
 
         static int ScenarioStepCount()
         {
@@ -130,7 +134,10 @@ namespace MgSO4AR
             GridTile(grid, "AR Clinical Simulation", "heart", Theme.Primary, OpenSimulation);
             GridTile(grid, "My Results", "chart", Theme.Success, () => Go(ResultsPage));
             GridTile(grid, "How to use", "info", Theme.SubText, () => Go(HowToPage));
+            Badges.OnTile(GridTile(grid, "Study questionnaires", "clipboard", Theme.Purple, () => Go(QuestionnairesPage)), true);
+            Badges.OnTile(GridTile(grid, "What's new", "info", Theme.Blue, () => Go(WhatsNewPage)), false);
             SelectTile(-1, false);          // no permanent selection; touch feedback is the ripple
+            GuideButton(body);              // MenuController.Guide.cs
             UIKit.MakeText(body, "<i>" + L10n.T("Educational simulation only. Always follow your institution's protocols and national guidelines.") + "</i>", 23, Theme.SubText, FontStyle.Normal, TextAnchor.MiddleCenter);
         }
 
@@ -145,6 +152,8 @@ namespace MgSO4AR
             MonitorCard(body, true);
             ParticipantLine(body);
             Checklist(body, firstOpen && Moving);
+            GuideButton(body);              // MenuController.Guide.cs
+            WhatsNewButton(body);
             UIKit.MakeText(body, "Educational simulation only. Always follow your institution's protocols and national guidelines.", 22, Pal.Sub, FontStyle.Italic, TextAnchor.MiddleCenter);
         }
 
@@ -154,7 +163,7 @@ namespace MgSO4AR
         {
             var card = MenuUI.Rounded(parent, Pal.MonitorBg, MenuUI.RadiusCard, "Monitor");
             var v = UIKit.VStack(card.rectTransform, 12, 0);
-            v.padding = new RectOffset(34, 34, 30, 28);
+            v.padding = new RectOffset(MenuUI.Inset, MenuUI.Inset, 30, 28);
             card.raycastTarget = onHome;
 
             var top = MenuUI.HRow(card.transform, 16, 0, 0, 0, 0, TextAnchor.UpperLeft);
@@ -198,8 +207,8 @@ namespace MgSO4AR
             Reading(readings, "SpO2", "97%", Pal.MonitorCyan);
             if (onHome)
             {
-                MenuMotion.Group(readings).alpha = AppSettings.ReduceMotion ? 1f : 0f;
-                trace.Drawn = () => MenuMotion.FadeIn(readings, 0f, 0.3f);
+                // readings fade in once the trace has drawn (timed, not chained to the trace callback)
+                MenuMotion.FadeIn(readings, trace.DrawSeconds, 0.3f);
                 UIKit.MakeText(card.transform, "Tap to read her case before you start", 24, Pal.MonitorSub);
                 MenuUI.Tappable(card.gameObject, () => Go(CasePage));
             }
@@ -217,14 +226,14 @@ namespace MgSO4AR
         void ParticipantLine(Transform parent)
         {
             var sheet = MenuUI.Sheet(parent, 0, 0, 0);
-            var row = MenuUI.HRow(sheet, 16, 32, 18, 12, 18);
+            var row = MenuUI.HRow(sheet, 16, MenuUI.Inset, 18, 8, 18);     // the Edit button brings its own 24 px
             var col = MenuUI.Column(row.transform, 2);
             UIKit.MakeText(col, Participant.Display, 30, Pal.Ink, FontStyle.Bold);
             UIKit.MakeText(col, string.Format(L10n.T("Group: {0}"), L10n.T(Participant.Group)), 24, Pal.Sub);
             MenuUI.TextButton(row.transform, "Edit", () => Go(ParticipantPage));
         }
 
-        class StudyTask { public string Title, Desc, Key, Count; public Action Open; }
+        class StudyTask { public string Title, Desc, Key, Count, Badge; public Action Open; }
 
         List<StudyTask> StudyTasks()
         {
@@ -233,7 +242,7 @@ namespace MgSO4AR
             int questions = ClinicalContent.Quiz.Length;
             int steps = ScenarioStepCount();
             int saved = MySessions().Count;
-            return new List<StudyTask>
+            var list = new List<StudyTask>
             {
                 new StudyTask { Title = "Learn", Key = StudyProgress.Learn, Open = () => Go(LearnPage),
                     Desc = string.Format(L10n.T("Read the {0} topics on eclampsia and MgSO4"), topics),
@@ -244,6 +253,9 @@ namespace MgSO4AR
                 new StudyTask { Title = "Knowledge test", Key = StudyProgress.Quiz, Open = () => Go(QuizMenu),
                     Desc = L10n.T("Pre-test before you start, post-test at the end"),
                     Count = StudyProgress.IsDone(StudyProgress.PreTest) ? L10n.T("Pre-test done") : string.Format(L10n.T("{0} questions"), questions) },
+                new StudyTask { Title = "Study questionnaires", Key = StudyProgress.Questionnaires, Open = () => Go(QuestionnairesPage), Badge = "Beta",
+                    Desc = L10n.T("Self-efficacy and clinical reasoning, before and after"),
+                    Count = string.Format(L10n.T("{0} forms"), 4) },
                 new StudyTask { Title = "AR Clinical simulation", Key = StudyProgress.AR, Open = OpenSimulation,
                     Desc = L10n.T("Care for Mrs. Amal at the bedside in AR or 3D"),
                     Count = steps > 0 ? string.Format(L10n.T("{0} steps"), steps) : "" },
@@ -251,6 +263,13 @@ namespace MgSO4AR
                     Desc = L10n.T("Your scores, pass marks and times"),
                     Count = saved > 0 ? string.Format(L10n.T("{0} saved"), saved) : "" },
             };
+            // research study (MenuController.Research.cs): pilot feedback for pilot students; the control group gets no AR, lessons or practice
+            if (Participant.IsPilot)
+                list.Add(new StudyTask { Title = "Pilot feedback", Key = StudyProgress.Pilot, Open = () => Go(QuestionnairesPage), Badge = "Beta",
+                    Desc = L10n.T("Tell the team how the app worked for you"), Count = "" });
+            if (Participant.IsControl)
+                list.RemoveAll(t => t.Key == StudyProgress.Learn || t.Key == StudyProgress.Dose || t.Key == StudyProgress.AR);
+            return list;
         }
 
         void Checklist(Transform parent, bool stagger)
@@ -278,7 +297,7 @@ namespace MgSO4AR
                 var inner = UIKit.NewRect("Inner", holder);
                 UIKit.Stretch(inner);
                 var h = inner.gameObject.AddComponent<HorizontalLayoutGroup>();
-                h.padding = new RectOffset(32, 24, 0, 0); h.spacing = 24;
+                h.padding = new RectOffset(MenuUI.Inset, 24, 0, 0); h.spacing = 24;
                 h.childAlignment = TextAnchor.MiddleLeft;
                 h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = false;
                 MenuUI.Mirror(h);
@@ -301,7 +320,7 @@ namespace MgSO4AR
                 }
 
                 var col = MenuUI.Column(inner, 4);
-                UIKit.MakeText(col, task.Title, 31, Pal.Ink, FontStyle.Bold);
+                UIKit.MakeText(col, task.Badge == null ? task.Title : L10n.T(task.Title) + "  " + Badges.Tag(task.Badge == "Beta"), 30, Pal.Ink, FontStyle.Bold);
                 UIKit.MakeText(col, task.Desc, 24, Pal.Sub);
 
                 string status; Color sc; FontStyle st = FontStyle.Normal;
@@ -352,7 +371,10 @@ namespace MgSO4AR
             var c = Card(body);
             UIKit.MakeText(c, "Participant or student ID", 32, Ink, FontStyle.Bold);
             UIKit.MakeText(c, "Used only to label your results for the study. Leave it empty to practise as a guest.", 26, Sub);
-            var input = UIKit.MakeInput(c, L10n.T("For example AR-017"), InputField.ContentType.Alphanumeric);
+            var input = UIKit.MakeInput(c, L10n.T("For example AR-017"), InputField.ContentType.Standard);
+            input.characterLimit = 24;
+            // letters, digits, "-" and "_" only; upper case so "ar017" and "AR017" are one participant
+            input.onValidateInput = (t, i, ch) => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_' ? char.ToUpperInvariant(ch) : '\0';
             input.textComponent.color = Ink;
             input.text = Participant.Id;
             UIKit.MakeText(c, "Study group", 32, Ink, FontStyle.Bold);
@@ -377,10 +399,32 @@ namespace MgSO4AR
             {
                 SettingsWidgets.Segmented(c, groups, Array.IndexOf(groups, group), i => group = groups[i]);
             }
+            // research study: pilot students are kept apart from the main study (MenuController.Research.cs)
+            UIKit.MakeText(c, Badges.Title("Study phase", false), 32, Ink);
+            UIKit.MakeText(c, "Set by the research team. Pilot students are not part of the main study.", 26, Sub);
+            string phase = Participant.Phase;
+            var phases = new[] { Participant.PhasePilot, Participant.PhaseMain };
+            if (C)
+            {
+                var pb = new List<Button>();
+                foreach (var ph in phases)
+                {
+                    string pp = ph;
+                    var b = UIKit.MakeButton(c, ph, ph == phase ? Theme.Primary : Theme.Neutral, null, 32, 100);
+                    b.onClick.AddListener(() =>
+                    {
+                        phase = pp;
+                        for (int i = 0; i < phases.Length; i++) pb[i].SetColor(phases[i] == phase ? Theme.Primary : Theme.Neutral);
+                    });
+                    pb.Add(b);
+                }
+            }
+            else SettingsWidgets.Segmented(c, phases, Array.IndexOf(phases, phase), i => phase = phases[i]);
             Btn(body, "Save", () =>
             {
-                Participant.Id = input.text.Trim();
+                Participant.Id = input.text.Trim().ToUpperInvariant();
                 Participant.Group = group;
+                Participant.Phase = phase;
                 Back();
             }, Bk.Primary, Theme.Navy, 36, 120);
         }

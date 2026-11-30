@@ -13,18 +13,16 @@ namespace MgSO4AR
     /// <summary>My Results (a lab report of the latest score per test) and the PIN-locked researcher tools.</summary>
     public partial class MenuController
     {
-        const float PassPercent = 75f;
+        const float PassPercent = ProgressAnalysis.PassPercent;
         const string DefaultResearcherPin = "2026";
         const string PinHashKey = "researcher_pin_hash", PinSalt = "MgSO4AR-researcher-pin-v1";
         bool researcherOpen, researcherUnlocked, confirmClear, changingPin;
+        // wrong-PIN lockout: 5 wrong tries lock the PIN box for 30 seconds
+        int pinFails; float pinLockUntil;
         bool keepResearcherState;      // true only for an in-page redraw of the results page
 
         /// <summary>Only this participant's rows; a guest (no ID) sees only rows saved without an ID.</summary>
-        static List<SessionRecord> MySessions()
-        {
-            string id = Participant.Id ?? "";
-            return ResultsStore.LoadSessions().Where(r => (r.ParticipantId ?? "") == id).ToList();
-        }
+        static List<SessionRecord> MySessions() => ProgressHistory.Mine();
 
         /// <summary>Checklist: My Results counts as done once the participant has actually opened it with results.</summary>
         void MarkResultsDone()
@@ -87,12 +85,7 @@ namespace MgSO4AR
                 r.MaxScore.ToString("0.#", CultureInfo.InvariantCulture), r.Percent.ToString("0", CultureInfo.InvariantCulture));
 
         /// <summary>"2026-11-28 14:05:31" becomes "28/11/2026 14:05".</summary>
-        static string WhenText(SessionRecord r)
-        {
-            if (DateTime.TryParseExact(r.Timestamp, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
-                return t.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
-            return r.Timestamp ?? "";
-        }
+        static string WhenText(SessionRecord r) => ProgressHistory.WhenText(r);
 
         void ResultsPage()
         {
@@ -115,6 +108,7 @@ namespace MgSO4AR
 
             if (mine.Count > 0)
                 UIKit.MakeText(body, string.Format(L10n.T("Pass mark {0}%. Each row shows your latest attempt."), PassPercent.ToString("0", CultureInfo.InvariantCulture)), 24, Sub);
+            if (mine.Count > 0) ProgressButton(body);      // MenuController.Progress.cs
 
             ResearcherTools(mine);
         }
@@ -145,9 +139,9 @@ namespace MgSO4AR
             var sheet = MenuUI.Sheet(body, 0, 0, 0);
             var head = ReportLine(sheet, 72);
             ReportCell(head, "Test", 24, Pal.Sub, FontStyle.Bold, -1, 1);
-            ReportCell(head, "Result", 24, Pal.Sub, FontStyle.Bold, 230);
+            ReportCell(head, "Result", 24, Pal.Sub, FontStyle.Bold, 210);
             ReportCell(head, "Pass mark", 24, Pal.Sub, FontStyle.Bold, 150);
-            ReportCell(head, "Flag", 24, Pal.Sub, FontStyle.Bold, 80);
+            ReportCell(head, "Flag", 24, Pal.Sub, FontStyle.Bold, 112);     // wide enough for the Arabic word
             for (int i = 0; i < rows.Count; i++)
             {
                 var row = rows[i];
@@ -159,22 +153,22 @@ namespace MgSO4AR
                 var line = inner.gameObject.AddComponent<HorizontalLayoutGroup>();
                 SetupReportLine(line);
                 var testCol = MenuUI.Column(inner, 2);
-                UIKit.MakeText(testCol, row.Test, 28, Pal.Ink, FontStyle.Bold);
+                UIKit.MakeText(testCol, row.Test, 30, Pal.Ink, FontStyle.Bold);
                 UIKit.MakeText(testCol, row.Latest != null ? WhenText(row.Latest) : L10n.T("Not done yet"), 22, Pal.Sub);
                 if (row.Latest != null)
                 {
                     var r = row.Latest;
                     bool low = r.Percent < PassPercent;
-                    ReportCell(line, ResultText(r), 28, low ? Pal.Red : Pal.Ink, low ? FontStyle.Bold : FontStyle.Normal, 230);
+                    ReportCell(line, ResultText(r), 28, low ? Pal.Red : Pal.Ink, low ? FontStyle.Bold : FontStyle.Normal, 210);
                     ReportCell(line, PassPercent.ToString("0", CultureInfo.InvariantCulture) + "%", 26, Pal.Sub, FontStyle.Normal, 150);
-                    var flag = ReportCell(line, low ? L10n.T("L") : "", 28, Pal.Red, FontStyle.Bold, 80);
+                    var flag = ReportCell(line, low ? L10n.T("L") : "", 28, Pal.Red, FontStyle.Bold, 112);
                     if (low && Moving) MenuMotion.FadeIn(flag, 0.25f + 0.05f * i, 0.25f);
                 }
                 else
                 {
-                    ReportCell(line, "", 28, Pal.Sub, FontStyle.Normal, 230);
+                    ReportCell(line, "", 28, Pal.Sub, FontStyle.Normal, 210);
                     ReportCell(line, PassPercent.ToString("0", CultureInfo.InvariantCulture) + "%", 26, Pal.Sub, FontStyle.Normal, 150);
-                    ReportCell(line, "", 28, Pal.Sub, FontStyle.Normal, 80);
+                    ReportCell(line, "", 28, Pal.Sub, FontStyle.Normal, 112);
                 }
                 if (Moving) MenuMotion.FadeRise(inner, 0.05f + 0.05f * i, 0.22f, 14f);
             }
@@ -183,7 +177,7 @@ namespace MgSO4AR
 
         static void SetupReportLine(HorizontalLayoutGroup h)
         {
-            h.padding = new RectOffset(32, 28, 0, 0); h.spacing = 12;
+            h.padding = new RectOffset(MenuUI.Inset, MenuUI.Inset, 0, 0); h.spacing = 12;
             h.childAlignment = TextAnchor.MiddleLeft;
             h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = false;
             MenuUI.Mirror(h);
@@ -200,7 +194,7 @@ namespace MgSO4AR
 
         static Text ReportCell(HorizontalLayoutGroup line, string text, int size, Color color, FontStyle style, float width, float flex = -1)
         {
-            var t = UIKit.MakeText(line.transform, text, size, color, style, L10n.IsRTL ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+            var t = UIKit.MakeText(line.transform, text, size, color, style, TextAnchor.MiddleLeft);     // LText mirrors it in Arabic
             UIKit.LE(t, -1, -1, -1, width, flex, width > 0 ? width : -1);
             return t;
         }
@@ -210,7 +204,7 @@ namespace MgSO4AR
         {
             var c = Card(body, 30, 16);
             var head = MenuUI.HRow(c, 16);
-            var ht = UIKit.MakeText(head.transform, "Researcher tools", 30, Ink, FontStyle.Bold, L10n.IsRTL ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+            var ht = UIKit.MakeText(head.transform, "Researcher tools", 30, Ink, FontStyle.Bold, TextAnchor.MiddleLeft);
             UIKit.LE(ht, 70, 70, -1, -1, 1);
             var chev = UIKit.MakeIcon(head.transform, "chevron", Sub, 30);
             chev.rectTransform.localRotation = Quaternion.Euler(0, 0, researcherOpen ? -90f : (L10n.IsRTL ? 180f : 0f));
@@ -227,7 +221,25 @@ namespace MgSO4AR
                 msg.gameObject.SetActive(false);
                 Action tryPin = () =>
                 {
-                    if (PinMatches((pin.text ?? "").Trim())) { researcherUnlocked = true; RefreshResearcher(); return; }
+                    var p = (pin.text ?? "").Trim();
+                    if (p.Length == 0) return;
+                    if (Time.realtimeSinceStartup < pinLockUntil)
+                    {
+                        msg.text = L10n.T("Too many tries. Wait 30 seconds.");
+                        msg.gameObject.SetActive(true);
+                        pin.text = "";
+                        return;
+                    }
+                    if (PinMatches(p))
+                    {
+                        pinFails = 0;
+                        researcherUnlocked = true;
+                        // the default PIN is printed in the guide, so ask for a new one on first unlock
+                        if (!PlayerPrefs.HasKey(PinHashKey)) changingPin = true;
+                        RefreshResearcher();
+                        return;
+                    }
+                    if (++pinFails >= 5) { pinFails = 0; pinLockUntil = Time.realtimeSinceStartup + 30f; }
                     Haptics.Error();
                     msg.text = L10n.T("That PIN is not correct. Ask the research team for it.");
                     msg.gameObject.SetActive(true);
@@ -247,6 +259,7 @@ namespace MgSO4AR
                 GUIUtility.systemCopyBuffer = ResultsStore.SessionsCsv + "\n" + ResultsStore.StepsCsv;
                 Toast("File locations copied");
             }, Bk.Secondary, Theme.Neutral, 30, 100);
+            SpssExportTools(c);      // MenuController.Research.cs
 
             if (all.Count > 0)
             {

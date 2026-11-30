@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace MgSO4AR
 {
-    /// <summary>Settings: a plain grouped list (Display, Sound and touch, Simulation, Reset).</summary>
+    /// <summary>Settings: a plain grouped list (Display, Sound and touch, Simulation, Feedback, Reset).</summary>
     public partial class MenuController
     {
         static readonly string[] ARModes = { "", "Surface", "Marker", "3D" };   // short names used by ARSimController
@@ -57,10 +57,17 @@ namespace MgSO4AR
                 arIdx, i => Quiet(() => AppSettings.PreferredARMode = ARModes[i]));
             SettingsWidgets.SwitchRow(sim, "Show labels on equipment", "Names next to the pump, the vials and the other objects in the scene.",
                 AppSettings.ShowLabels, v => Quiet(() => AppSettings.ShowLabels = v));
+            SettingsWidgets.SwitchRow(sim, "Hints in the scenario", "Adds a hint button to each step. Hints you open are saved with your results.",
+                AppSettings.ScenarioHints, v => Quiet(() => AppSettings.ScenarioHints = v));
             SettingsWidgets.SwitchRow(sim, "Reduce motion", "Turns off the heart trace animation and shortens page slides.",
                 AppSettings.ReduceMotion, v => Quiet(() => AppSettings.ReduceMotion = v));
             SettingsWidgets.SwitchRow(sim, "Keep screen on", "Stops the screen from turning off during the simulation.",
                 AppSettings.KeepScreenOn, v => Quiet(() => AppSettings.KeepScreenOn = v));
+
+            // ---- Feedback (My progress, test result and debrief)
+            var feedback = SettingsWidgets.Group(body, "Feedback");
+            SettingsWidgets.SwitchRow(feedback, "Show suggestions", "After a test or the scenario, show what to review next time, with a link to the Learn topic.",
+                AppSettings.ShowSuggestions, v => Quiet(() => AppSettings.ShowSuggestions = v));
 
             // ---- Reset (two taps, no dialog)
             bool armed = false;
@@ -82,6 +89,8 @@ namespace MgSO4AR
             UIKit.MakeText(note, "This puts every setting back to its default. Your language, design and results stay as they are.", 24, Sub, FontStyle.Normal, TextAnchor.MiddleCenter);
             note.gameObject.SetActive(false);
             UIKit.MakeText(body, "Your choices are saved on this phone.", 24, Sub, FontStyle.Normal, TextAnchor.MiddleCenter);
+            WhatsNewButton(body);      // MenuController.Research.cs
+            UpdateHistoryButton(body);  // MenuController.Updates.cs
         }
 
         void ResetAllSettings()

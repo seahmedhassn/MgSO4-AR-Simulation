@@ -49,6 +49,10 @@ namespace MgSO4AR
     {
         public const float RadiusCard = 24f, RadiusSmall = 16f;
 
+        /// <summary>Inner padding of every Bedside sheet: labels, subtitles and controls start this far
+        /// from the card edge (the right edge in Arabic), and group titles line up with them.</summary>
+        public const int Inset = 32;
+
         /// <summary>Rounded rectangle with a given corner radius (UIKit.Rounded has a 30 px radius).</summary>
         public static Image Rounded(Transform parent, Color c, float radius, string name = "Panel")
         {
@@ -62,6 +66,8 @@ namespace MgSO4AR
         {
             var img = UIKit.MakeImage(parent, c, false, name);
             img.sprite = UIKit.Circle; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1f;
+            // round ends at any height (without it a short pill gets oval, stretched ends)
+            if (img.GetComponent<RoundFit>() == null) img.gameObject.AddComponent<RoundFit>();
             return img;
         }
 
@@ -84,7 +90,8 @@ namespace MgSO4AR
             var holder = UIKit.NewRect("Hairline", parent);
             UIKit.LE(holder, 2, 2);
             var img = UIKit.MakeImage(holder, Pal.Divider, false, "Line");
-            UIKit.Stretch(img.rectTransform, indent, 0, 0, 0);
+            // the indent is at the start of the line: on the right in Arabic
+            UIKit.Stretch(img.rectTransform, L10n.IsRTL ? 0 : indent, 0, L10n.IsRTL ? indent : 0, 0);
             img.raycastTarget = false;
             return img;
         }
@@ -103,9 +110,17 @@ namespace MgSO4AR
             return h;
         }
 
+        /// <summary>Right to left in Arabic: reverses the children, packs them against the right edge and
+        /// swaps the left and right padding (call once, after padding and alignment are set), so the start
+        /// edge keeps the same inset in both languages.</summary>
         public static void Mirror(HorizontalLayoutGroup h)
         {
-            if (h != null) h.reverseArrangement = L10n.IsRTL;
+            if (h == null) return;
+            h.reverseArrangement = L10n.IsRTL;
+            if (!L10n.IsRTL) return;
+            h.childAlignment = LText.MirrorAlign(h.childAlignment);
+            if (h.padding.left != h.padding.right)
+                h.padding = new RectOffset(h.padding.right, h.padding.left, h.padding.top, h.padding.bottom);
         }
 
         /// <summary>Vertical column that takes the remaining width of a row.</summary>
@@ -170,9 +185,12 @@ namespace MgSO4AR
         /// <summary>Section title above a grouped list (secondary colour, sentence case).</summary>
         public static Text GroupTitle(Transform parent, string title)
         {
-            var t = UIKit.MakeText(parent, title, 26, Pal.Sub, FontStyle.Bold);
-            var le = UIKit.LE(t, 56, 56);
-            le.minHeight = 56;
+            // indented like the rows of the sheet below it, so title, labels and controls share one edge
+            var holder = UIKit.NewRect("GroupTitle", parent);
+            var v = UIKit.VStack(holder, 0, 0, TextAnchor.LowerLeft);
+            v.padding = new RectOffset(Inset, Inset, 0, 6);
+            UIKit.LE(holder, 62, 62);
+            var t = UIKit.MakeText(holder, title, 26, Pal.Sub, FontStyle.Bold);
             t.alignment = TextAnchor.LowerLeft;
             return t;
         }

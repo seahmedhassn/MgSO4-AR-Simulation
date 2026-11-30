@@ -142,7 +142,8 @@ namespace MgSO4AR
             string s = $"<color=#3BE37A>HR    {hrJit:0}</color> <size=22>bpm</size>\n" +
                        $"<color=#FFD24A>NIBP  {Current.sys:0}/{Current.dia:0}</color> <size=22>mmHg</size>\n" +
                        $"<color=#4AD8FF>SpO2  {Current.spo2:0}%</color>";
-            if (ShowMgOnMonitor) s += $"\n<color=#E59BFF>Mg    {Current.mg:0.0}</color> <size=22>mg/dL</size>";
+            // invariant culture: a phone set to a comma-decimal language would otherwise show "6,0"
+            if (ShowMgOnMonitor) s += "\n<color=#E59BFF>Mg    " + Current.mg.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "</color> <size=22>mg/dL</size>";
             return s;
         }
     }

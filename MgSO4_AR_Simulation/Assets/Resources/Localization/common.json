@@ -24,5 +24,9 @@
   "Automatic": "تلقائي",
   "Same as phone": "مثل الهاتف",
   "English": "English",
-  "Arabic": "العربية"
+  "Arabic": "العربية",
+  "Screenshot saved": "تم حفظ لقطة الشاشة",
+  "Screenshot saved to Pictures/MgSO4 AR": "تم حفظ لقطة الشاشة في Pictures/MgSO4 AR",
+  "Could not take the screenshot.": "تعذر أخذ لقطة الشاشة.",
+  "Share screenshot": "مشاركة لقطة الشاشة"
 }

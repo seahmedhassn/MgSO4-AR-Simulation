@@ -370,12 +370,16 @@ public static class MgSO4Builder
         EditorSceneManager.SaveScene(scene, ARScene);
     }
 
+    /// <summary>App version shown in Android settings and in the GitHub release (1.0.0 Oct 2026, 1.1.0 Nov 28, 2.0.0 Nov 30).</summary>
+    public const string AppVersion = "2.0.0";
+    public const int AppVersionCode = 3;
+
     static void ConfigurePlayer()
     {
         PlayerSettings.companyName = "Mansoura University Faculty of Nursing";
         PlayerSettings.productName = ProductName;
-        PlayerSettings.bundleVersion = "1.0.0";
-        PlayerSettings.Android.bundleVersionCode = 1;
+        PlayerSettings.bundleVersion = AppVersion;
+        PlayerSettings.Android.bundleVersionCode = AppVersionCode;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;

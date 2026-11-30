@@ -10,10 +10,51 @@ set "ROOT=%~dp0"
 set "PROJ=%ROOT%MgSO4_AR_Simulation"
 set "LOGS=%ROOT%BuildLogs"
 if not exist "%LOGS%" mkdir "%LOGS%"
+set "MGSO4_VARIANT="
+if exist "%LOGS%\classic.txt" (
+  del "%LOGS%\classic.txt"
+  set "MGSO4_VARIANT=classic"
+  echo Building the CLASSIC variant
+)
 if exist "%LOGS%\run_demo.txt" (
   del "%LOGS%\run_demo.txt"
   echo Recording presentation demo...
   start "" "%ROOT%Builds\WindowsPreview\MgSO4_AR_Sim.exe" -demo -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\demo_player.log"
+  goto :eof
+)
+if exist "%LOGS%\run_selftest.txt" (
+  del "%LOGS%\run_selftest.txt"
+  start "" "%ROOT%Builds\WindowsPreview\MgSO4_AR_Sim.exe" -selftest -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\selftest_player.log"
+  goto :eof
+)
+if exist "%LOGS%\run_selftest_ar.txt" (
+  del "%LOGS%\run_selftest_ar.txt"
+  start "" "%ROOT%Builds\WindowsPreview\MgSO4_AR_Sim.exe" -selftest -ar -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\selftest_player.log"
+  goto :eof
+)
+if exist "%LOGS%\run_selftest_classic.txt" (
+  del "%LOGS%\run_selftest_classic.txt"
+  start "" "%ROOT%Builds\WindowsPreviewClassic\MgSO4_AR_Sim_Classic.exe" -selftest -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\selftest_player.log"
+  goto :eof
+)
+if exist "%LOGS%\run_selftest_classic_ar.txt" (
+  del "%LOGS%\run_selftest_classic_ar.txt"
+  start "" "%ROOT%Builds\WindowsPreviewClassic\MgSO4_AR_Sim_Classic.exe" -selftest -ar -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\selftest_player.log"
+  goto :eof
+)
+if exist "%LOGS%\run_preview_classic_ar.txt" (
+  del "%LOGS%\run_preview_classic_ar.txt"
+  start "" "%ROOT%Builds\WindowsPreviewClassic\MgSO4_AR_Sim_Classic.exe" -autoshot -ar -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\player_ar.log"
+  goto :eof
+)
+if exist "%LOGS%\run_preview_classic.txt" (
+  del "%LOGS%\run_preview_classic.txt"
+  start "" "%ROOT%Builds\WindowsPreviewClassic\MgSO4_AR_Sim_Classic.exe" -autoshot -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\player.log"
+  goto :eof
+)
+if exist "%LOGS%\run_preview_ar.txt" (
+  del "%LOGS%\run_preview_ar.txt"
+  start "" "%ROOT%Builds\WindowsPreview\MgSO4_AR_Sim.exe" -autoshot -ar -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\player_ar.log"
   goto :eof
 )
 if exist "%LOGS%\run_preview.txt" (

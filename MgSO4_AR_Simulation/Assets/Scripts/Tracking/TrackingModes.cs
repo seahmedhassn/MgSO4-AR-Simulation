@@ -228,11 +228,17 @@ namespace MgSO4AR
                 float t = 0;
                 while (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera) && t < 20f)
                 { t += Time.deltaTime; yield return null; }
+                // permission refused: leave the black screen for the 3D view instead of waiting forever
+                if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera))
+                {
+                    Ctl.OnTrackingFailed(this, "Camera permission was not given. Allow the camera in the phone settings, or use the 3D view.");
+                    yield break;
+                }
             }
 #endif
             yield return null;
             var devices = WebCamTexture.devices;
-            if (devices == null || devices.Length == 0) { hint = "No camera found. Use the 3D view."; yield break; }
+            if (devices == null || devices.Length == 0) { Ctl.OnTrackingFailed(this, "No camera found. Use the 3D view."); yield break; }
             string name = devices[0].name;
             foreach (var d in devices) if (!d.isFrontFacing) { name = d.name; break; }
             tex = new WebCamTexture(name, 1280, 720, 30);

@@ -334,7 +334,9 @@ namespace MgSO4AR
         void Update()
         {
             current = AppSettings.ReduceMotion ? target : Mathf.Lerp(current, target, 1f - Mathf.Exp(-Time.deltaTime * 6f));
-            fill.anchorMax = new Vector2(current, 1);
+            // fills from the start of the line: from the right in Arabic
+            if (L10n.IsRTL) { fill.anchorMin = new Vector2(1f - current, 0); fill.anchorMax = Vector2.one; }
+            else { fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(current, 1); }
         }
     }
 

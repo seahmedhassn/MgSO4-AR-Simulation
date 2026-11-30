@@ -24,4 +24,5 @@ Writing Arabic
 Files
 - common.json: shared UI words and the strings of the UI toolkit (UIKit, widgets, splash).
 - clinical.json: learning content and the simulation.
+- guide.json: the Study guide page, its How to use entries and the scenario hints (Core/StudyGuide.cs, Core/StepHints.cs).
 - Other agents/pages may add their own file; a key defined twice takes the later file (by name).

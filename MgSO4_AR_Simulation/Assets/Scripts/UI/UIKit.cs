@@ -188,7 +188,7 @@ namespace MgSO4AR
         {
             get
             {
-                if (font == null) font = Resources.Load<Font>("Fonts/Inter-Regular");
+                if (font == null) font = AppFonts.Regular;      // IBM Plex Sans (AppFonts.cs)
                 if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 return font;
             }
@@ -197,7 +197,7 @@ namespace MgSO4AR
         {
             get
             {
-                if (fontBold == null) fontBold = Resources.Load<Font>("Fonts/Inter-Bold");
+                if (fontBold == null) fontBold = AppFonts.Bold;
                 return fontBold != null ? fontBold : Font;
             }
         }
@@ -205,7 +205,7 @@ namespace MgSO4AR
         {
             get
             {
-                if (fontSemi == null) fontSemi = Resources.Load<Font>("Fonts/Inter-SemiBold");
+                if (fontSemi == null) fontSemi = AppFonts.SemiBold;
                 return fontSemi != null ? fontSemi : Font;
             }
         }
@@ -237,7 +237,7 @@ namespace MgSO4AR
         public static Image IconBadge(Transform parent, string icon, Color color, float size = 104)
         {
             var bg = MakeImage(parent, Theme.Tint(color, 0.16f), true, "Badge");
-            bg.sprite = Circle; bg.type = Image.Type.Simple;
+            bg.sprite = Circle; bg.type = Image.Type.Simple; bg.preserveAspect = true;
             bg.raycastTarget = false;
             LE(bg, size, size, -1, size, -1, size);
             var ic = MakeIcon(bg.transform, icon, color, size * 0.52f);
@@ -436,6 +436,7 @@ namespace MgSO4AR
                 img.sprite = Rounded;
                 img.type = Image.Type.Sliced;
                 img.pixelsPerUnitMultiplier = 1f;
+                rt.gameObject.AddComponent<RoundFit>();
             }
             return img;
         }
@@ -609,32 +610,47 @@ namespace MgSO4AR
             input.caretColor = Theme.Text;
             var sel = Theme.Primary; sel.a = 0.35f;
             input.selectionColor = sel;
+            InputArabicView.Attach(input);      // shaped Arabic while the box is not being edited
             return input;
         }
 
-        public static Slider MakeSlider(Transform parent, float min, float max, float value, Action<float> onChange, float height = 96)
+        /// <summary>
+        /// Slider with a thin pill track and a round knob of a fixed size. The handle slide area is exactly
+        /// one knob high, so the knob stays a circle even though Slider stretches the handle over the full
+        /// height of that area. mirrorRTL: fills from the right while Arabic is on.
+        /// </summary>
+        public static Slider MakeSlider(Transform parent, float min, float max, float value, Action<float> onChange, float height = 96,
+            bool mirrorRTL = false, float knob = 52f, float track = 12f)
         {
             var root = NewRect("Slider", parent);
             LE(root, height, height);
+            var hit = root.gameObject.AddComponent<Image>();        // the whole row takes the touch, not only the thin track
+            hit.color = new Color(0, 0, 0, 0);
+            float hk = knob * 0.5f, ht = track * 0.5f;
             var bg = MakeImage(root, Theme.Neutral, true, "Background");
-            Anchor(bg.rectTransform, new Vector2(0, 0.38f), new Vector2(1, 0.62f), Vector2.zero, Vector2.zero);
+            bg.sprite = Circle; bg.raycastTarget = false;
+            Anchor(bg.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, -ht), new Vector2(0, ht));
             var fillArea = NewRect("Fill Area", root);
-            Anchor(fillArea, new Vector2(0, 0.38f), new Vector2(1, 0.62f), new Vector2(10, 0), new Vector2(-10, 0));
+            Anchor(fillArea, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(hk, -ht), new Vector2(-hk, ht));
             var fill = MakeImage(fillArea, Theme.Primary, true, "Fill");
+            fill.sprite = Circle; fill.raycastTarget = false;
             fill.rectTransform.anchorMin = new Vector2(0, 0);
             fill.rectTransform.anchorMax = new Vector2(0, 1);
-            fill.rectTransform.sizeDelta = new Vector2(20, 0);
+            // reaches the end of the track on the start side and hides under the knob on the other
+            fill.rectTransform.offsetMin = new Vector2(-hk, 0);
+            fill.rectTransform.offsetMax = new Vector2(hk, 0);
             var handleArea = NewRect("Handle Slide Area", root);
-            Stretch(handleArea, 34, 0, 34, 0);
-            var handle = MakeImage(handleArea, Color.white, true, "Handle");
-            handle.rectTransform.anchorMin = new Vector2(0, 0.1f);
-            handle.rectTransform.anchorMax = new Vector2(0, 0.9f);
-            handle.rectTransform.sizeDelta = new Vector2(68, 0);
+            Anchor(handleArea, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(hk, -hk), new Vector2(-hk, hk));
+            var handle = MakeImage(handleArea, Color.white, false, "Handle");
+            handle.sprite = Circle; handle.type = Image.Type.Simple; handle.preserveAspect = true;
+            handle.rectTransform.anchorMin = new Vector2(0, 0);
+            handle.rectTransform.anchorMax = new Vector2(0, 1);
+            handle.rectTransform.sizeDelta = new Vector2(knob, 0);
             var s = root.gameObject.AddComponent<Slider>();
             s.fillRect = fill.rectTransform;
             s.handleRect = handle.rectTransform;
             s.targetGraphic = handle;
-            s.direction = Slider.Direction.LeftToRight;
+            s.direction = mirrorRTL && L10n.IsRTL ? Slider.Direction.RightToLeft : Slider.Direction.LeftToRight;
             s.minValue = min; s.maxValue = max; s.value = value;
             var nav = s.navigation; nav.mode = Navigation.Mode.None; s.navigation = nav;
             if (onChange != null) s.onValueChanged.AddListener(v => onChange(v));
@@ -665,7 +681,19 @@ namespace MgSO4AR
             var t = MakeText(rt, text, Mathf.Max(8, Mathf.RoundToInt(letterHeight * WorldPPU)), color, FontStyle.Bold, align);
             Stretch(t.rectTransform, 16, 6, 16, 6);
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            if (billboard) go.AddComponent<Billboard>();
+            t.lineSpacing = 1f;
+            if (bg.HasValue)
+            {
+                // a soft dark edge keeps white letters readable on the lighter label colours
+                var sh = t.gameObject.AddComponent<UnityEngine.UI.Shadow>();
+                sh.effectColor = new Color(0f, 0f, 0f, 0.45f);
+                sh.effectDistance = new Vector2(2f, -2f);
+            }
+            if (billboard)
+            {
+                go.AddComponent<Billboard>();
+                go.AddComponent<WorldLabelScale>();      // floating labels: never smaller than a caption on screen
+            }
             return t;
         }
 
@@ -690,6 +718,95 @@ namespace MgSO4AR
             hits.Clear();
             es.RaycastAll(ped, hits);
             return hits.Count > 0;
+        }
+    }
+
+    /// <summary>
+    /// Keeps the corners of a sliced rounded sprite round. uGUI shrinks the borders of a sliced sprite
+    /// separately per axis when the rect is smaller than the corners, which turns a thin bar or a small
+    /// tile into a stretched oval. This raises pixelsPerUnitMultiplier just enough for the corner radius
+    /// to fit half of the shorter side (a true pill), and otherwise keeps the radius set from outside.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class RoundFit : UIBehaviour
+    {
+        Image img;
+        float baseMul = -1f, applied = -1f;
+
+        protected override void OnEnable() { base.OnEnable(); Fit(); }
+        protected override void OnRectTransformDimensionsChange() { base.OnRectTransformDimensionsChange(); Fit(); }
+
+        public void Fit()
+        {
+            if (img == null) img = GetComponent<Image>();
+            if (img == null || img.sprite == null || img.type != Image.Type.Sliced) return;
+            float cur = img.pixelsPerUnitMultiplier;
+            if (baseMul < 0f || Mathf.Abs(cur - applied) > 0.0001f) baseMul = cur;     // changed from outside: new base radius
+            var b = img.sprite.border;
+            float border = Mathf.Max(Mathf.Max(b.x, b.y), Mathf.Max(b.z, b.w));
+            var r = ((RectTransform)transform).rect;
+            float half = Mathf.Min(r.width, r.height) * 0.5f;
+            float mul = baseMul;
+            if (border > 0f && half > 0.5f)
+            {
+                float refPpu = img.canvas != null ? img.canvas.referencePixelsPerUnit : 100f;
+                // corner size in UI units = border * refPpu / (spritePpu * multiplier)
+                float need = border * refPpu / (Mathf.Max(0.01f, img.sprite.pixelsPerUnit) * half);
+                if (need > mul) mul = need;
+            }
+            applied = mul;
+            if (Mathf.Abs(cur - mul) > 0.0001f) img.pixelsPerUnitMultiplier = mul;
+        }
+    }
+
+    /// <summary>
+    /// Floating world label (UIKit.WorldText with billboard): grows when the camera is far away so its
+    /// letters stay at least MinLetter (a fraction of the screen height) tall, up to MaxScale times the
+    /// built size. It grows upwards from its bottom edge, away from the object it names (and from the
+    /// patient under the name label). Close up it keeps its built size.
+    /// </summary>
+    public class WorldLabelScale : MonoBehaviour
+    {
+        public float MinLetter = 0.0125f;    // about 24 px on a 1920 px tall screen
+        public float MaxScale = 2.6f;
+        Vector3 baseScale, basePos;
+        float factor = 1f;
+        Text text;
+        RectTransform rt;
+        bool init;
+
+        void LateUpdate()
+        {
+            if (!init)
+            {
+                baseScale = transform.localScale; basePos = transform.localPosition;
+                text = GetComponentInChildren<Text>(true); rt = transform as RectTransform;
+                init = true;
+            }
+            var cam = CamRef.Get();
+            if (cam == null || text == null || baseScale.y <= 0f) return;
+            float pxPerUnit;
+            if (cam.orthographic) pxPerUnit = cam.pixelHeight / Mathf.Max(0.0001f, 2f * cam.orthographicSize);
+            else
+            {
+                float d = Vector3.Dot(transform.position - cam.transform.position, cam.transform.forward);
+                if (d < 0.01f) return;
+                pxPerUnit = cam.pixelHeight / (2f * d * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+            }
+            float unit = transform.lossyScale.y / factor;          // world size of one canvas unit at the built size
+            float px = text.fontSize * unit * pxPerUnit;           // letter height on screen at the built size
+            if (px <= 0.0001f) return;
+            float k = Mathf.Clamp(MinLetter * cam.pixelHeight / px, 1f, MaxScale);
+            if (Mathf.Abs(k - factor) >= 0.01f)
+            {
+                factor = k;
+                transform.localScale = baseScale * k;
+            }
+            if (rt != null && transform.parent != null)
+            {
+                Vector3 lift = transform.up * (rt.rect.height * 0.5f * unit * (factor - 1f));
+                transform.localPosition = basePos + transform.parent.InverseTransformVector(lift);
+            }
         }
     }
 

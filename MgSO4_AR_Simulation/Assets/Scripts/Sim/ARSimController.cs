@@ -404,6 +404,11 @@ namespace MgSO4AR
             UIKit.MakeText(back.transform, "Back", 30, Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
             torchBtn = HudIconButton(topRow, "flash", ToggleTorch, out torchIcon, 92);
             HudIconButton(topRow, "tag", ToggleLabels, out labelsIcon, 92);
+            if (ScreenShare.Available)      // new app, Bedside design only (ScreenShare.cs)
+            {
+                Button shotBtn = null;
+                shotBtn = HudIconButton(topRow, "camera", () => ScreenShare.Take(m => Toast(m), shotBtn != null ? shotBtn.gameObject : null), out _, 92);
+            }
             var spacer = UIKit.NewRect("Flex", topRow); UIKit.LE(spacer, -1, -1, -1, -1, 1);
             var modeBtn = UIKit.MakeButton(topRow, "", glass, CycleMode, 26, 92);
             UIKit.LE(modeBtn, 92, 92, -1, 300);
@@ -678,9 +683,17 @@ namespace MgSO4AR
             if (!Calm) AppearAnim.Apply(toastBox, 0f, 0.9f);
         }
 
+        bool scenarioSeizing;      // seizure state of the scenario while the explorer is open
+
         void SetTab(Tab t)
         {
             var prevTab = tab;
+            if (prevTab == Tab.Scenario && t == Tab.Explorer)
+            {
+                if (replayCo != null) { StopCoroutine(replayCo); replayCo = null; }
+                StopBriefSeizure();
+                scenarioSeizing = ward.Seizing;
+            }
             tab = t;
             if (tabsSeg != null && tabsSeg.Index != (t == Tab.Scenario ? 0 : 1)) tabsSeg.Select(t == Tab.Scenario ? 0 : 1);
             if (sheetCollapsed) ToggleSheet();
@@ -690,6 +703,7 @@ namespace MgSO4AR
                 monitor.ShowMgOnMonitor = false;
                 for (int k = Mathf.Min(stepIndex, steps.Length - 1); k >= 0; k--)
                     if (steps[k].Vitals.HasValue) { monitor.SetTarget(steps[k].Vitals.Value); break; }
+                if (prevTab == Tab.Explorer) ward.Seizing = scenarioSeizing && !debriefSaved;
                 RenderSheet();
             }
             else ShowExplorer();
@@ -752,18 +766,32 @@ namespace MgSO4AR
             var c = monitor.Current;
             bool explorer = tab == Tab.Explorer;
             bool alive = explorer || monitor.Target.hr > 0;
+            int rf = monitor.Target.reflex;
+            // the texts are rebuilt only when a shown value changes (no new strings every frame)
+            int key = Hash(Mathf.RoundToInt(c.hr), Mathf.RoundToInt(c.sys), Mathf.RoundToInt(c.dia), Mathf.RoundToInt(c.spo2),
+                Mathf.RoundToInt(c.rr), Mathf.RoundToInt(c.urine), rf,
+                (alive ? 1 : 0) | (explorer ? 2 : 0) | (assessed.Contains("chest") ? 4 : 0) | (assessed.Contains("urine") ? 8 : 0) | (assessed.Contains("knee") ? 16 : 0));
+            if (vitalVals == lastVitalTexts && key == lastVitalsKey) return;
+            lastVitalTexts = vitalVals; lastVitalsKey = key;
             const string Q = "?";
             vitalVals[0].text = alive ? $"{c.hr:0}" : "--";
             vitalVals[1].text = alive ? $"{c.sys:0}/{c.dia:0}" : "--";
             vitalVals[2].text = alive ? $"{c.spo2:0}%" : "--";
             vitalVals[3].text = explorer || assessed.Contains("chest") ? $"{c.rr:0}" : Q;
             vitalVals[4].text = explorer || assessed.Contains("urine") ? $"{c.urine:0}<size=20>mL/h</size>" : Q;
-            int rf = monitor.Target.reflex;
             vitalVals[5].text = explorer || assessed.Contains("knee") ? (rf == 0 ? "0" : rf + "+") : Q;
             vitalVals[1].color = c.sys >= 160 || c.dia >= 110 ? Theme.VitalRed : Color.Lerp(Theme.VitalRed, Color.white, 0.4f);
             vitalVals[2].color = c.spo2 < 94 ? Theme.VitalRed : Theme.VitalCyan;
             vitalVals[3].color = (explorer || assessed.Contains("chest")) && c.rr < 16 ? Theme.VitalRed : Theme.VitalYellow;
             vitalVals[5].color = (explorer || assessed.Contains("knee")) && rf == 0 ? Theme.VitalRed : Theme.VitalYellow;
+        }
+
+        int lastVitalsKey;
+        Text[] lastVitalTexts;          // the strip of the current HUD (a rebuild makes new texts)
+
+        static int Hash(int a, int b, int c, int d, int e, int f, int g, int flags)
+        {
+            unchecked { return ((((((((17 * 31 + a) * 31 + b) * 31 + c) * 31 + d) * 31 + e) * 31 + f) * 31 + g) * 31) + flags; }
         }
 
         string ItemName(string id) => ward.Items.TryGetValue(id, out var it) ? L10n.T(it.DisplayName) : id;
@@ -887,6 +915,7 @@ namespace MgSO4AR
             stepIndex = 0;
             debriefSaved = false;
             records.Clear();
+            hintSteps.Clear();
             optionOrder.Clear();     // a new session reshuffles the options
             sessionStart = Time.time;
             sessionId = ResultsStore.NewSessionId();
@@ -902,6 +931,7 @@ namespace MgSO4AR
             if (enter)
             {
                 if (replayCo != null) { StopCoroutine(replayCo); replayCo = null; }
+                StopBriefSeizure();
                 stepIndex = i;
                 stepStart = Time.time;
                 attempts = 0;
@@ -957,7 +987,8 @@ namespace MgSO4AR
                         UIKit.MakeButton(sheetContent, "Submit", Theme.Navy, () =>
                         {
                             if (stepDone) return;
-                            if (chosen < 0) { Toast("Choose an answer first.", 1.5f); return; }
+                            // a wrong option is disabled after the first try; a second tap on Submit must not count it again
+                            if (chosen < 0 || wrongSingle.Contains(chosen)) { Toast("Choose an answer first.", 1.5f); return; }
                             AnswerSingle(step, chosen, opts);
                         }, 34, 104);
                     break;
@@ -996,6 +1027,7 @@ namespace MgSO4AR
                     break;
             }
 
+            HintSlot(step);      // Study guide hint (below)
             feedbackSlot = UIKit.NewRect("Feedback", sheetContent);
             UIKit.VStack(feedbackSlot, 18, 0);
             navRow = UIKit.Row(sheetContent, 112, 16);
@@ -1020,6 +1052,50 @@ namespace MgSO4AR
                 string label = stepIndex == 0 ? "Start the scenario" : stepIndex == steps.Length - 1 ? "Finish and see results" : "Next step";
                 UIKit.MakeButton(navRow, label, Theme.Primary, NextStep, 34, 112);
             }
+        }
+
+        // ---- Study guide hint for the current step: the principle behind it, never the answer
+        // (Core/StepHints.cs). Shown only before the step is answered and when Settings > Hints in the
+        // scenario is on. Every step whose hint was opened is saved: ";hint=1" after the title in the
+        // steps file and "hints_on=..; hints=N; hint_steps=.." in the session details (no new columns).
+        readonly HashSet<string> hintSteps = new HashSet<string>();
+
+        void HintSlot(ScenarioStep step)
+        {
+            if (stepDone || !AppSettings.ScenarioHints) return;
+            var hint = StepHints.For(step.Id);
+            if (hint == null) return;
+            var slot = UIKit.NewRect("HintSlot", sheetContent);
+            UIKit.VStack(slot, 0, 0);
+            if (hintSteps.Contains(step.Id)) { HintCard(slot, hint); return; }
+            UIKit.MakeButton(slot, "Show a hint", Theme.Neutral, () =>
+            {
+                if (stepDone) return;
+                hintSteps.Add(step.Id);
+                Haptics.Tap();
+                UIKit.Clear(slot);
+                HintCard(slot, hint);
+                if (!Calm) AppearAnim.Apply(slot, 0f, 0.92f);
+            }, 30, 96);
+        }
+
+        static void HintCard(RectTransform parent, StepHints.Hint hint)
+        {
+            var card = UIKit.Card(parent, Theme.CardLight, 30, 10);
+            UIKit.MakeText(card, "<b>" + L10n.T("Hint") + "</b>", 30, Theme.AccentText);
+            UIKit.MakeText(card, hint.Text, 28, Theme.Text);
+            var cards = ClinicalContent.Cards;
+            if (hint.Topic >= 0 && hint.Topic < cards.Length)
+                UIKit.MakeText(card, string.Format(L10n.T("Learn topic: {0}"), L10n.T(cards[hint.Topic].Title)), 24, Theme.SubText);
+            UIKit.MakeText(card, "Hints you open are saved with your results.", 22, Theme.SubText);
+        }
+
+        /// <summary>Hint part of the session details, e.g. "; hints_on=1; hints=2; hint_steps=S05|S12".</summary>
+        string HintDetails()
+        {
+            var ids = steps.Where(s => hintSteps.Contains(s.Id)).Select(s => s.Id).ToList();
+            string d = "; hints_on=" + (AppSettings.ScenarioHints ? "1" : "0") + "; hints=" + ids.Count.ToString(CultureInfo.InvariantCulture);
+            return ids.Count > 0 ? d + "; hint_steps=" + string.Join("|", ids) : d;
         }
 
         void UpdateTapChecklist(ScenarioStep step)
@@ -1174,6 +1250,7 @@ namespace MgSO4AR
         void AnswerMulti(ScenarioStep step, List<Widgets.Option> buttons)
         {
             if (stepDone) return;
+            if (multiSel.Count == 0) { Toast("Choose an answer first.", 1.5f); return; }   // an accidental tap must not score the step 0
             attempts++;
             stepDone = true;
             var correct = new HashSet<int>(step.Correct);
@@ -1242,7 +1319,7 @@ namespace MgSO4AR
                 good ? Theme.Success : Theme.Danger, FontStyle.Bold, TextAnchor.MiddleLeft);
             if (extra != null) UIKit.MakeText(card, extra(), 30, Theme.Text, FontStyle.Bold);
             UIKit.MakeText(card, step.Rationale, 30, Theme.Text);
-            if (!string.IsNullOrEmpty(step.Source)) UIKit.MakeText(card, "<i>" + string.Format(L10n.T("Source: {0}"), step.Source) + "</i>", 24, Theme.SubText);
+            if (!string.IsNullOrEmpty(step.Source)) UIKit.MakeText(card, ClinicalContent.SourceLine(step.Source), 24, Theme.SubText);
             if (!quiet && !Calm) AppearAnim.Apply(card.parent, 0f, 0.92f);
             BuildNav();
             if (!quiet)
@@ -1274,7 +1351,8 @@ namespace MgSO4AR
             records.Add(new StepRecord
             {
                 StepId = step.Id, Phase = step.Phase, Title = step.Title, Points = pts, MaxPoints = step.Points,
-                Attempts = Mathf.Max(1, attempts), FirstTryCorrect = firstTry, Seconds = Time.time - stepStart
+                Attempts = Mathf.Max(1, attempts), FirstTryCorrect = firstTry, Seconds = Time.time - stepStart,
+                Hint = hintSteps.Contains(step.Id)
             });
         }
 
@@ -1291,7 +1369,7 @@ namespace MgSO4AR
                     break;
                 case "seizure_on": ward.Seizing = true; Haptics.Seizure(); nextSeizureBuzz = Time.time + 1.6f; break;
                 case "seizure_off": ward.Seizing = false; break;
-                case "seizure_brief": StartCoroutine(BriefSeizure()); break;
+                case "seizure_brief": StartBriefSeizure(); break;
                 case "syringe_empty": syringeFill = 0; ward.SetSyringeFill(0); break;
                 case "pump_reset": pumpRate = 0; pumpRunning = false; ward.SetPump(0, false); break;
                 case "timeskip":
@@ -1304,12 +1382,35 @@ namespace MgSO4AR
             }
         }
 
+        // The brief seizure restores the vitals after 4 s. It is stopped when the step changes or the explorer
+        // opens, otherwise it would overwrite the vitals of the next step (or of the explorer).
+        Coroutine briefCo;
+        Vitals briefBefore;
+
+        void StartBriefSeizure()
+        {
+            StopBriefSeizure();
+            briefCo = StartCoroutine(BriefSeizure());
+        }
+
+        void StopBriefSeizure()
+        {
+            if (briefCo == null) return;
+            StopCoroutine(briefCo);
+            briefCo = null;
+            ward.Seizing = false;
+            briefBefore.loc = "Post-ictal, drowsy";
+            monitor.SetTarget(briefBefore);
+        }
+
         IEnumerator BriefSeizure()
         {
             ward.Seizing = true;
             var before = monitor.Target;
+            briefBefore = before;
             var t = before; t.hr = 126; t.spo2 = 92; t.loc = "Seizing"; monitor.SetTarget(t);
             yield return new WaitForSeconds(4f * Pace);
+            briefCo = null;
             ward.Seizing = false;
             before.loc = "Post-ictal, drowsy";
             monitor.SetTarget(before);
@@ -1396,7 +1497,7 @@ namespace MgSO4AR
             switch (step.OnEnter)
             {
                 case "seizure_on": ward.Seizing = true; Haptics.Seizure(); nextSeizureBuzz = Time.time + 1.6f; break;
-                case "seizure_brief": StartCoroutine(BriefSeizure()); break;
+                case "seizure_brief": StartBriefSeizure(); break;
                 case "timeskip": Toast("4 hours later", 3.5f * Pace); break;
                 case "recovery": ward.SetOxygen(true); break;
             }
@@ -1441,7 +1542,7 @@ namespace MgSO4AR
             {
                 float s = records.Where(r => r.Phase == p).Sum(r => r.Points), m = steps.Where(x => x.Phase == p).Sum(x => x.Points);
                 return $"{p} {s:0}/{m:0}";
-            }));
+            })) + HintDetails();
             ResultsStore.Save(new SessionRecord
             {
                 SessionId = sessionId, Activity = "AR Scenario", Mode = mode != null ? mode.Short : "",
@@ -1504,6 +1605,8 @@ namespace MgSO4AR
                 UIKit.LE(bar, 10, 10, -1, -1, 1);
                 UIKit.MakeText(pr, p.ToString("0.#", ci) + "/" + s.Points.ToString("0", ci), 22, Theme.SubText, FontStyle.Normal, TextAnchor.MiddleRight);
             }
+            // My progress: short analysis of this attempt when Settings > Show suggestions is on (Pages/ProgressViews.cs)
+            if (debriefSaved) ProgressViews.ShortFor(sheetContent, "AR Scenario", sessionId, ProgressViews.OpenTopicInMenu, true);
             UIKit.MakeText(sheetContent, "Remember: give MgSO4 for eclampsia. Prepare 4 g as a 20% solution (8 mL of 50% plus 12 mL of water). Every hour, check that RR is 16/min or more, the reflexes are present and urine is 30 mL/h or more. If she shows signs of toxicity, stop the infusion, call for help, give oxygen and give calcium gluconate 1 g slowly.", 28, Theme.SubText);
             UIKit.MakeText(sheetContent, "<i>" + L10n.T("Your results are saved on this phone for the study.") + "</i>", 26, Theme.SubText);
             UIKit.MakeButton(sheetContent, "Start the scenario again", Theme.Navy, () => { StartScenario(); if (!Calm) PageSlide.In(sheetContent, L10n.IsRTL ? -1 : 1); }, 34, 110);
@@ -1689,7 +1792,6 @@ namespace MgSO4AR
             };
             slider.onValueChanged.AddListener(v => apply(v));
             apply(explorerMg);
-            assessed.Add("chest"); assessed.Add("urine"); assessed.Add("knee");
             sheetScroll.verticalNormalizedPosition = 1f;
         }
     }

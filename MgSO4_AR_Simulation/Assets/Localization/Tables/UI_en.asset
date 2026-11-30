@@ -3670,6 +3670,586 @@ MonoBehaviour:
     m_Localized: This version
     m_Metadata:
       m_Items: []
+  - m_Id: 401065906089984
+    m_Localized: My progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838720
+    m_Localized: Feedback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838721
+    m_Localized: Show suggestions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838722
+    m_Localized: After a test or the scenario, show what to review next time, with a link to the Learn topic.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838723
+    m_Localized: Each bar is one attempt, the newest last. The line marks the pass mark. Tap an attempt to see what went well and what to work on.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838724
+    m_Localized: Best {0}%  |  Latest {1}%  |  {2} attempts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838725
+    m_Localized: '{0} min'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838726
+    m_Localized: ', '
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838727
+    m_Localized: All topics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838728
+    m_Localized: Suggestions for next time are off. Turn on Show suggestions in Settings to see them.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838729
+    m_Localized: How it went
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838730
+    m_Localized: Compared with last time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838731
+    m_Localized: This is your first attempt.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838732
+    m_Localized: 'Previous attempt: {0}%.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838733
+    m_Localized: Up {0} points.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838734
+    m_Localized: Down {0} points.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838735
+    m_Localized: Same score.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838736
+    m_Localized: (last time {0}%)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838737
+    m_Localized: What went well
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838738
+    m_Localized: What to work on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838739
+    m_Localized: Next time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838740
+    m_Localized: 'Open in Learn: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838741
+    m_Localized: '{0} more in My progress'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838742
+    m_Localized: By Tanner phase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838743
+    m_Localized: By question type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838744
+    m_Localized: Volume from 50% vials
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838745
+    m_Localized: Diluting to 20%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838746
+    m_Localized: Pump rate from a premixed bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838747
+    m_Localized: Loading dose pump rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838748
+    m_Localized: Gravity drip rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838749
+    m_Localized: Calcium gluconate volume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838750
+    m_Localized: Grams in a volume of 50%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065943838751
+    m_Localized: At or above the pass mark ({0}%).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065948033024
+    m_Localized: Below the pass mark ({0}%).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227328
+    m_Localized: 'Faster than last time: {0} min, {1} min less.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227329
+    m_Localized: 'All right in: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227330
+    m_Localized: 'Better than last time in: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227331
+    m_Localized: '{0}: {1} of {2} right.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227332
+    m_Localized: 'Missed: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227333
+    m_Localized: 'Missed: {0} (also last time)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227334
+    m_Localized: You missed "{0}" last time too. Read its explanation when it comes up again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227335
+    m_Localized: Review "{0}". You got {1} of {2} {3} questions right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227336
+    m_Localized: Everything was right. Try the AR simulation next and use what you know at the bedside.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227337
+    m_Localized: This attempt was saved before the app kept results per question, so only the score is shown.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227338
+    m_Localized: 'Right on the first try every time: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227339
+    m_Localized: 'Right on the second try: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227340
+    m_Localized: 'Not solved: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227341
+    m_Localized: 'Practise this type again: {0}. Review "{1}" first.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227342
+    m_Localized: 'Full points in: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227343
+    m_Localized: The step results of this attempt are not on this phone, so only the phase scores are shown.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227344
+    m_Localized: '{0} of {1} steps right on the first try.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227345
+    m_Localized: 'Monitoring and toxicity steps with lost points: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227346
+    m_Localized: 'Other steps with lost points: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227347
+    m_Localized: 'Needed more than one try: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227348
+    m_Localized: Review "{0}" before your next attempt. It covers "{1}", where you lost points.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227349
+    m_Localized: '"{0}" took you {1} tries. Read its feedback again and review "{2}".'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227350
+    m_Localized: '"{0}" took you {1} tries. Read its feedback again in the scenario.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227351
+    m_Localized: '{0} was your weakest phase ({1}%). Read the feedback for its steps again next time.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227352
+    m_Localized: '{0} was your weakest phase ({1}%). Start with the step "{2}".'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401065952227353
+    m_Localized: 'My progress: a score trend for each test and the scenario, every saved attempt, and for each attempt what went well and what to work on, with a link to the Learn topic to review. Show suggestions in Settings turns the suggestions off.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942356242432
+    m_Localized: Study guide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991168
+    m_Localized: Ask the Study guide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991169
+    m_Localized: The Study guide is off during the pre-test and post-test.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991170
+    m_Localized: Ask how to use the app. The guide shows the matching part of the app's help.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991171
+    m_Localized: Ask about MgSO4 or the app. The guide shows the matching passages from the lessons, the scenario feedback and the help, with their source.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991172
+    m_Localized: Type your question
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991173
+    m_Localized: Search
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991174
+    m_Localized: 'You asked: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991175
+    m_Localized: I don't have that in the app's material. Ask your instructor.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991176
+    m_Localized: Try other words, or one of the questions below.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991177
+    m_Localized: Try asking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991178
+    m_Localized: From Learn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991179
+    m_Localized: From the scenario feedback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991180
+    m_Localized: From How to use
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991181
+    m_Localized: 'Scenario step: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991182
+    m_Localized: Open How to use
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991183
+    m_Localized: Open the Learn topic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991184
+    m_Localized: All Learn topics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991185
+    m_Localized: The guide only shows text from this app. It does not give medical advice. Follow your institution's protocols.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991186
+    m_Localized: 'This app: How to use'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991187
+    m_Localized: What are the signs of magnesium toxicity?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991188
+    m_Localized: How do I prepare 4 g of 20% solution?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991189
+    m_Localized: What do I do if reflexes are absent?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991190
+    m_Localized: How do I use full screen?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991191
+    m_Localized: Hints in the scenario
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991192
+    m_Localized: Adds a hint button to each step. Hints you open are saved with your results.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991193
+    m_Localized: Show a hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991194
+    m_Localized: Hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991195
+    m_Localized: 'Learn topic: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991196
+    m_Localized: Hints you open are saved with your results.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991197
+    m_Localized: Pages of the app
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991198
+    m_Localized: 'Home lists the parts of the app: Learn, Dose calculations, Knowledge test, Study questionnaires, AR Clinical simulation and My results. Tap one to open it. To go back, tap the back arrow or use the phone''s back button. You can also swipe the page back.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991199
+    m_Localized: Open Settings with the gear button at the top of the screen. There you choose the language (English or Arabic), the appearance (light, dark or auto), the text size, sounds and haptics, the simulation speed, the AR mode, labels on equipment, hints in the scenario, reduce motion and keep screen on. Reset settings puts them back to their defaults and does not delete your results.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991200
+    m_Localized: Labels in the scene
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991201
+    m_Localized: Labels show the names of the pump, the vials and the other equipment in the scene. Turn them on or off with the tag button at the top of the AR view, or with Show labels on equipment in Settings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991202
+    m_Localized: Moving through the scenario
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991203
+    m_Localized: 'The scenario waits for you: tap Next step when you are ready. Replay step plays the step again. If you want more time to watch each step, choose Speed: Slow in Settings.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991204
+    m_Localized: In the AR view, open the Toxicity explorer tab and move the serum magnesium slider to see which signs appear at each level.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991205
+    m_Localized: In the AR scenario, Show a hint gives the principle behind the current step without the answer. Each hint you open is saved with your results. You can hide the hint button in Settings with Hints in the scenario. The knowledge test has no hints.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991206
+    m_Localized: 'The pre-test and post-test count for the study: the questions come in a fixed order and you see your score only at the end. Practice shuffles the questions and shows the answer after each one.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991207
+    m_Localized: My results shows your latest score in each test and in the AR simulation, the pass mark and the time you took. Results are saved on this phone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991208
+    m_Localized: Participant ID and group
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991209
+    m_Localized: Tap Edit next to your name on Home to type your participant ID. The research team gives you your ID and tells you your group. Without an ID you practise as a guest.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991210
+    m_Localized: Researcher tools at the bottom of My results are for the research team only and need a PIN. Students do not need them. If something asks you for a PIN, ask the research team.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991211
+    m_Localized: The Study guide looks for your question in the app's lessons, scenario feedback and help, and shows the passages it finds with their source. If the app does not cover your question, it tells you to ask your instructor. It is off during the pre-test and post-test.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991212
+    m_Localized: 'During a seizure, the mother''s safety comes first: her airway, her breathing and protection from injury. Medicines come after that.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991213
+    m_Localized: Look for the drug that prevents further seizures. Lowering the blood pressure is a separate treatment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991214
+    m_Localized: Think about what must be ruled out before any drug is given, and which bedside signs you will keep checking during therapy. Some tests are needed only in special cases.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991215
+    m_Localized: Follow the numbered list in the panel. The objects you still need to tap glow yellow.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991216
+    m_Localized: Think about which route the loading dose needs, and what else may have to go in quickly later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991217
+    m_Localized: Gloves do not replace hand hygiene. Choose a method that really cleans the hands.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991218
+    m_Localized: A 50% solution has 50 g in 100 mL. Work out how many grams are in 1 mL, then divide the dose you need by that.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991219
+    m_Localized: A 20% solution has 20 g in 100 mL. First find the total volume that holds the dose, then take away the volume of MgSO4 50% already in the syringe.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991220
+    m_Localized: Do the taps in the order listed in the panel. A tap out of order is not counted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991221
+    m_Localized: Think about what a fast injection of magnesium can do to breathing, blood pressure and heart rhythm.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991222
+    m_Localized: 'Recall the Pritchard regimen in Learn: how the IM part is split between the two sides, and what makes a deep IM injection of MgSO4 less painful.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991223
+    m_Localized: Do the taps in the order listed in the panel.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991224
+    m_Localized: A large IM volume is shared between two sites. Think about how deep a magnesium injection must go.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991225
+    m_Localized: Think about what keeps you and the next person safe from needle-stick injury and from used equipment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991226
+    m_Localized: Decide whether you need the same drug or a different one, and whether the whole loading dose is needed again. Learn lists what to do when convulsions come back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991227
+    m_Localized: Find the concentration of the bag first, in grams per mL. Then divide the dose per hour by that concentration to get mL per hour.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991228
+    m_Localized: 'Recall the maintenance part of the Pritchard regimen: the dose, how often it is given and why the injection site changes.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991229
+    m_Localized: The risk of seizures does not end with the birth. MgSO4 is not an antihypertensive, so blood pressure does not decide how long it runs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991230
+    m_Localized: A reflex shows best when the leg is relaxed and the tendon is struck directly. Think about where the patellar tendon is.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991231
+    m_Localized: Do the checks listed in the panel. Each object glows yellow until you tap it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991232
+    m_Localized: 'Compare each reading with its safe limit in Learn: respiratory rate, patellar reflexes and urine output. Only a reading outside its limit is a reason to withhold.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991233
+    m_Localized: Tap each glowing object and note what it shows. You will need these findings in the next step.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991234
+    m_Localized: Compare the findings with the table of serum levels and signs in Learn. Think about what a low urine output does to the magnesium level.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991235
+    m_Localized: 'Recall the standing orders for suspected toxicity: what stops more magnesium going in, what supports breathing, what reverses the effect and who you call.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991236
+    m_Localized: Tap the three objects named in the panel, in any order.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991237
+    m_Localized: Calcium given too fast causes low blood pressure and a slow heart rate. Think about the strength, the route and the speed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991238
+    m_Localized: When breathing stops, it has to be supported at once while help comes. Then think about what reverses the effect of magnesium and how it is given.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991239
+    m_Localized: Learn lists the signs from the lowest to the highest serum level. The first sign is the one that appears at the lowest level.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991240
+    m_Localized: Think of the bedside signs you check every hour and the safe limit of each one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942393991241
+    m_Localized: A good SBAR call states the problem, your assessment, what you have already done and a specific request.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185472
+    m_Localized: 'Study guide: type a question and see the matching passages from Learn, the scenario feedback and How to use, each with its source. It works offline and is off during the pre-test and post-test.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185473
+    m_Localized: Hint button in the AR scenario that gives the principle behind a step without the answer. Hints you open are saved with your results, and Settings can hide the button.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185474
+    m_Localized: Answer options are shuffled in each session, so the correct answer is no longer usually the first one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185475
+    m_Localized: 'Results: a backup when results are deleted, guests see only their own rows, Gregorian dates on Arabic phones, and no double scoring in the practice quiz.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185476
+    m_Localized: Settings are saved once when a slider is released, so the sliders no longer stutter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185477
+    m_Localized: Arabic text uses a clear system font on Windows and Android, and the slider knob is round.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185478
+    m_Localized: The AR mode button and the toxicity heading stay on one line in Arabic.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185479
+    m_Localized: Participant IDs and groups are written safely to the CSV files, so a spreadsheet cannot read them as formulas.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185480
+    m_Localized: The Exit full screen button is easy to read on any background.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401942398185481
+    m_Localized: Arabic labels keep their line wrapping.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

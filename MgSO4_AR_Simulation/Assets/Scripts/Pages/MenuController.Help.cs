@@ -10,7 +10,7 @@ namespace MgSO4AR
         RectTransform HelpSection(string title)
         {
             var c = Card(body);
-            UIKit.MakeText(c, "<b>" + L10n.T(title) + "</b>", C ? 34 : 32, Ink);
+            UIKit.MakeText(c, "<b>" + L10n.T(title) + "</b>", C ? 34 : 30, Ink);
             return c;
         }
 
@@ -19,6 +19,8 @@ namespace MgSO4AR
         void HowToPage()
         {
             SetTitle("How to use");
+            WhatsNewButton(body);      // MenuController.Research.cs
+            GuideButton(body);         // MenuController.Guide.cs
 
             var a = HelpSection("What this app is for");
             HelpText(a, "This app helps you practise giving magnesium sulfate (MgSO4) to a woman with severe pre-eclampsia or eclampsia. You read the facts, practise the dose calculations, test yourself and then care for a simulated patient in AR. It is part of a study at the Faculty of Nursing, Mansoura University.");

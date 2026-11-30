@@ -517,9 +517,11 @@ namespace MgSO4AR
         public void SetPump(float rate, bool running, string drug = "MgSO4 0.04 g/mL")
         {
             if (PumpText == null) return;
+            // invariant culture: "25.0", never "25,0", whatever the phone's language
+            string r = rate.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
             PumpText.text = running
-                ? $"{drug}\n<size=34>{rate:0.0} mL/h</size>\n<color=#7CFF9E>RUNNING</color>"
-                : $"{drug}\n<size=34>{rate:0.0} mL/h</size>\n<color=#FF7C7C>STOPPED</color>";
+                ? $"{drug}\n<size=34>{r} mL/h</size>\n<color=#7CFF9E>RUNNING</color>"
+                : $"{drug}\n<size=34>{r} mL/h</size>\n<color=#FF7C7C>STOPPED</color>";
         }
 
         public void SetOxygen(bool on)
@@ -539,9 +541,13 @@ namespace MgSO4AR
         public void Kick(int reflexGrade)
         {
             if (reflexGrade > 0) Haptics.Click();
-            StopCoroutine("KickRoutine");
-            StartCoroutine(KickRoutine(reflexGrade));
+            // StopCoroutine("name") does not stop a coroutine started from an IEnumerator, so two taps ran two tests at once
+            if (kickCo != null) StopCoroutine(kickCo);
+            kickAngle = 0f;
+            kickCo = StartCoroutine(KickRoutine(reflexGrade));
         }
+
+        Coroutine kickCo;
 
         float kneeLift, shinBase;
 
@@ -600,6 +606,7 @@ namespace MgSO4AR
                 yield return null;
             }
             kneeLift = 0f; shinBase = 0f;
+            kickCo = null;
         }
 
         bool reduceMotion;
@@ -695,7 +702,9 @@ namespace MgSO4AR
                 var tint = textured ? Color.Lerp(Color.white, new Color(1f, 0.80f, 0.76f), Mathf.Clamp01(Flush))
                                     : Color.Lerp(skin, new Color(0.92f, 0.45f, 0.42f), Mathf.Clamp01(Flush) * 0.7f);
                 Prim.SetColor(headMat, tint);
-                foreach (var m in flushExtra) if (m) Prim.SetColor(m, tint);
+                // the trunk material is also the tappable chest: while it glows, its highlight wins over the flush tint
+                bool chestLit = Items.TryGetValue("chest", out var chestItem) && chestItem != null && chestItem.Highlighted;
+                if (!chestLit) foreach (var m in flushExtra) if (m) Prim.SetColor(m, tint);
             }
 
             // alarm lamp

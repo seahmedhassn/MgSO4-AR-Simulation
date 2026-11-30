@@ -232,5 +232,6 @@
  "The two PINs are not the same.": "رمزا PIN غير متطابقين.",
  "PIN changed": "تم تغيير رمز PIN",
  "Cancel": "إلغاء",
- "Results deleted. A backup copy stays on this phone.": "تم حذف النتائج. تبقى نسخة احتياطية على هذا الهاتف."
+ "Results deleted. A backup copy stays on this phone.": "تم حذف النتائج. تبقى نسخة احتياطية على هذا الهاتف.",
+ "Too many tries. Wait 30 seconds.": "محاولات كثيرة. انتظر 30 ثانية."
 }

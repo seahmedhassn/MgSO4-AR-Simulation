@@ -178,7 +178,8 @@ namespace MgSO4AR
             if (sessionGo != null) sessionGo.SetActive(false);
             SetTorch(false);
             DeinitXR();
-            Ctl.simCamera.gameObject.SetActive(true);
+            // also called from ARSimController.OnDestroy, when the scene camera may already be gone
+            if (Ctl != null && Ctl.simCamera != null) Ctl.simCamera.gameObject.SetActive(true);
             placed = false;
         }
 

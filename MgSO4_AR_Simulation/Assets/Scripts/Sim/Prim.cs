@@ -212,6 +212,8 @@ namespace MgSO4AR
             box.size = b.size + Vector3.one * 0.04f;
         }
 
+        public bool Highlighted => highlighted;
+
         public void SetHighlight(bool on)
         {
             highlighted = on;

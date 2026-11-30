@@ -62,6 +62,7 @@ namespace MgSO4AR
             img.sprite = Outline; img.type = Image.Type.Sliced; img.color = color; img.raycastTarget = false;
             UIKit.Stretch(img.rectTransform);
             img.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            img.gameObject.AddComponent<RoundFit>();
             return img;
         }
 
@@ -146,14 +147,17 @@ namespace MgSO4AR
             var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
             bg.gameObject.AddComponent<PressFx>();
             var h = bg.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(26, 26, 22, 22); h.spacing = 22; h.childAlignment = TextAnchor.MiddleLeft;
+            h.padding = new RectOffset(32, 32, 22, 22); h.spacing = 22; h.childAlignment = TextAnchor.MiddleLeft;     // 32: lines up with card content
             h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
+            h.reverseArrangement = L10n.IsRTL;          // the mark sits at the start of the line: on the right in Arabic
             UIKit.LE(bg, 96);
             var border = Border(bg.transform, Theme.Border);
 
             var mark = UIKit.NewRect("Mark", bg.transform).gameObject.AddComponent<Image>();
             mark.sprite = multi ? Outline : Ring; mark.type = multi ? Image.Type.Sliced : Image.Type.Simple;
-            mark.raycastTarget = false;
+            mark.raycastTarget = false; mark.preserveAspect = true;
+            // a checkbox is a rounded square (radius 15), a radio button a circle: they must not look alike
+            if (multi) mark.pixelsPerUnitMultiplier = 2f;
             UIKit.LE(mark, 44, 44, -1, 44, -1, 44);
             var fill = UIKit.NewRect("Fill", mark.transform).gameObject.AddComponent<Image>();
             fill.sprite = multi ? UIKit.Icon("check") : UIKit.Circle; fill.raycastTarget = false; fill.preserveAspect = true;
