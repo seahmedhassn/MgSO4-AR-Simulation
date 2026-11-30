@@ -145,8 +145,9 @@ namespace MgSO4AR
             if (alignment != al) alignment = al;
             appliedAlign = al;
 
-            // Arabic: we wrap ourselves, so uGUI must not wrap the reordered lines again
-            var wrap = hasArabic ? HorizontalWrapMode.Overflow : baseWrap;
+            // Keep the caller's wrap mode (a label set to Overflow must stay on one line). For wrapped
+            // Arabic we insert the line breaks ourselves slightly inside the width, so uGUI never re-breaks them.
+            var wrap = baseWrap;
             if (horizontalOverflow != wrap) horizontalOverflow = wrap;
             appliedWrap = wrap;
 
@@ -154,7 +155,7 @@ namespace MgSO4AR
             {
                 float w = rectTransform.rect.width;
                 lastWidth = w;
-                shown = Layout(shown, baseWrap == HorizontalWrapMode.Wrap ? w : 0f);
+                shown = Layout(shown, baseWrap == HorizontalWrapMode.Wrap && w > 1f ? w - 2f : 0f);
             }
             if (base.text != shown) base.text = shown;
         }

@@ -25,7 +25,9 @@ namespace MgSO4AR
 
         IEnumerator Start()
         {
-            dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../BuildLogs/screens"));
+            bool ar = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-ar") >= 0;
+            dir = Path.GetFullPath(Path.Combine(Application.dataPath, ar ? "../../../BuildLogs/screens_ar" : "../../../BuildLogs/screens"));
+            L10n.SetLanguage(ar ? "ar" : "en");
             Directory.CreateDirectory(dir);
             PlayerPrefs.SetString(AppSettings.KeyARMode, "3D");   // "tracking_mode_user": always the 3D view
             yield return new WaitForSeconds(1.5f);

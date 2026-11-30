@@ -484,7 +484,7 @@ namespace MgSO4AR
             toastBox.gameObject.SetActive(false);
 
             // --- small "Exit full screen" pill in the top corner
-            var exit = UIKit.MakeButton(safe, "", new Color(0f, 0f, 0f, 0.38f), () => SetFullScreen(false, false), 24, 76);
+            var exit = UIKit.MakeButton(safe, "", new Color(0.05f, 0.09f, 0.14f, 0.86f), () => SetFullScreen(false, false), 24, 76);
             exitFsBtn = (RectTransform)exit.transform;
             Destroy(exit.GetComponent<LayoutElement>());
             exitFsBtn.pivot = new Vector2(1, 1);
