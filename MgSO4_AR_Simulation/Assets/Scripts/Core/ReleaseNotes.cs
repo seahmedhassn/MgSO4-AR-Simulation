@@ -30,6 +30,11 @@ namespace MgSO4AR
         /// <summary>Newest first.</summary>
         public static readonly Release[] All =
         {
+            new Release("2.0.1", "2026-12-03", new[]
+            {
+                new Note(Kind.Changed, "The AR simulation code is split into smaller parts, one job each. The app works the same.", Only.None),
+                new Note(Kind.Added, "155 automatic unit tests for the results files, the questionnaires, progress analysis, the Study guide, Arabic text and the scenario data.", Only.None),
+            }),
             new Release("2.0.0", "2026-11-30", new[]
             {
                 new Note(Kind.Added, "Study questionnaires: the Learning Self-Efficacy Scale (12 statements) and the Clinical Reasoning Scale (16 statements), before and after (Beta).", Only.None),

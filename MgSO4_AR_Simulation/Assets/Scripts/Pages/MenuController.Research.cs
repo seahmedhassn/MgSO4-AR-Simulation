@@ -363,7 +363,7 @@ namespace MgSO4AR
 
             var c = Card(holder, 36, 16);
             UIKit.MakeText(c, "<b>" + string.Format(L10n.T("New in version {0}"), ver) + "</b>", 36, Ink);
-            UIKit.MakeText(c, "This version adds tools for the research study. You see this once.", 26, Sub);
+            UIKit.MakeText(c, "What changed in this update. You see this once.", 26, Sub);
             var rel = ReleaseNotes.Current;      // Core/ReleaseNotes.cs: the same list as Settings > Update history
             if (rel != null)
                 foreach (var n in rel.Notes)

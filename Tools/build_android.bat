@@ -22,6 +22,14 @@ if exist "%LOGS%\run_demo.txt" (
   start "" "%ROOT%Builds\WindowsPreview\MgSO4_AR_Sim.exe" -demo -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\demo_player.log"
   goto :eof
 )
+if exist "%LOGS%\run_tests.txt" (
+  del "%LOGS%\run_tests.txt"
+  echo running > "%LOGS%\status.txt"
+  "%UNITY%" -batchmode -projectPath "%PROJ%" -runTests -testPlatform EditMode -testResults "%LOGS%\tests.xml" -logFile "%LOGS%\tests.log"
+  echo tests exit %ERRORLEVEL% >> "%LOGS%\status.txt"
+  echo done-tests >> "%LOGS%\status.txt"
+  goto :eof
+)
 if exist "%LOGS%\run_selftest.txt" (
   del "%LOGS%\run_selftest.txt"
   start "" "%ROOT%Builds\WindowsPreview\MgSO4_AR_Sim.exe" -selftest -screen-width 540 -screen-height 1080 -screen-fullscreen 0 -logFile "%LOGS%\selftest_player.log"

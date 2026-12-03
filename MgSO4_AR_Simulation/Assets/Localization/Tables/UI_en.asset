@@ -4250,6 +4250,18 @@ MonoBehaviour:
     m_Localized: Arabic labels keep their line wrapping.
     m_Metadata:
       m_Items: []
+  - m_Id: 1828094958448640
+    m_Localized: The AR simulation code is split into smaller parts, one job each. The app works the same.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1828095008780288
+    m_Localized: 155 automatic unit tests for the results files, the questionnaires, progress analysis, the Study guide, Arabic text and the scenario data.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1830516435005440
+    m_Localized: What changed in this update. You see this once.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

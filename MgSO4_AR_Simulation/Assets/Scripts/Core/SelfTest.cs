@@ -36,6 +36,7 @@ namespace MgSO4AR
         {
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-selftest") < 0) return;
             Running = true;
+            Application.runInBackground = true;     // keep tapping when another window has focus
             var go = new GameObject("SelfTest");
             DontDestroyOnLoad(go);
             go.AddComponent<SelfTest>();
@@ -62,6 +63,7 @@ namespace MgSO4AR
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../BuildLogs"));
             Directory.CreateDirectory(dir);
             log = new StreamWriter(Path.Combine(dir, ar ? "selftest_ar.txt" : "selftest_en.txt"), false, new UTF8Encoding(false));
+            log.AutoFlush = true;     // a hang must still show the last control tapped
             log.WriteLine($"Self-test {Application.productName} {Application.version}  {System.DateTime.Now:yyyy-MM-dd HH:mm}  language {(ar ? "ar" : "en")}");
             PlayerPrefs.SetString(AppSettings.KeyARMode, "3D");
             yield return new WaitForSeconds(2.5f);
@@ -161,6 +163,7 @@ namespace MgSO4AR
         {
             context = where + " > " + Label(go);
             taps++;
+            log?.WriteLine($"  tap {context}");
             int before = errors;
             var slider = go.GetComponent<Slider>();
             if (slider != null)

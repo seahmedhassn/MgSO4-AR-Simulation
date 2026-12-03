@@ -6,6 +6,8 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Assembly-CSharp-Editor")]   // EditMode tests (Assets/Tests/Editor)
+
 namespace MgSO4AR
 {
     /// <summary>Participant identity used to tag research data (stored on the device).</summary>
@@ -59,7 +61,9 @@ namespace MgSO4AR
     /// </summary>
     public static class ResultsStore
     {
-        public static string Folder => Application.persistentDataPath;
+        /// <summary>EditMode tests point this at a temporary folder; null = Application.persistentDataPath.</summary>
+        internal static string FolderOverride;
+        public static string Folder => FolderOverride ?? Application.persistentDataPath;
         public static string SessionsCsv => Path.Combine(Folder, "MgSO4AR_sessions.csv");
         public static string StepsCsv => Path.Combine(Folder, "MgSO4AR_scenario_steps.csv");
 

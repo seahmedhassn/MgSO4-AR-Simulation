@@ -19,7 +19,7 @@
  "Pump and monitor numbers use a dot as decimal point in every language.": "أرقام المضخة والشاشة تستخدم النقطة العشرية في كل اللغات.",
  "A results file left empty after a crash gets its header again.": "ملف النتائج الذي بقي فارغًا بعد توقف مفاجئ يحصل على عناوين الأعمدة مرة أخرى.",
  "The Inter font, replaced by IBM Plex.": "خط Inter، واستُبدل بخط IBM Plex.",
- "Bedside design, with a Settings switch back to the Classic design.": "تصميم \"بجانب السرير\" مع خيار في الإعدادات للعودة إلى التصميم الكلاسيكي.",
+ "Bedside design, with a Settings switch back to the Classic design.": "التصميم الحديث، مع خيار في الإعدادات للعودة إلى التصميم الكلاسيكي.",
  "Classic app as a separate install with the original design.": "تطبيق كلاسيكي منفصل بالتصميم الأصلي.",
  "Settings page: language, appearance (light, dark, auto), text size, sounds and haptics with strength sliders, speed, AR mode, labels, reduce motion, keep screen on and reset.": "صفحة الإعدادات: اللغة، والمظهر (فاتح، داكن، تلقائي)، وحجم النص، والأصوات والاهتزاز مع منزلقات القوة، والسرعة، ووضع AR، والأسماء، وتقليل الحركة، وإبقاء الشاشة مضاءة، وإعادة الضبط.",
  "Arabic language for the whole app.": "اللغة العربية للتطبيق كله.",
@@ -59,5 +59,7 @@
  "The AR mode button and the toxicity heading stay on one line in Arabic.": "زر وضع AR وعنوان السمية يبقيان في سطر واحد بالعربية.",
  "Participant IDs and groups are written safely to the CSV files, so a spreadsheet cannot read them as formulas.": "يُكتب رقم المشارك والمجموعة بأمان في ملفات CSV، فلا يقرؤها برنامج الجداول كصيغ.",
  "The Exit full screen button is easy to read on any background.": "زر الخروج من ملء الشاشة واضح على أي خلفية.",
- "Arabic labels keep their line wrapping.": "النصوص العربية تحافظ على التفاف الأسطر."
+ "Arabic labels keep their line wrapping.": "النصوص العربية تحافظ على التفاف الأسطر.",
+ "The AR simulation code is split into smaller parts, one job each. The app works the same.": "قُسّم كود محاكاة AR إلى أجزاء أصغر، لكل جزء مهمة واحدة. التطبيق يعمل كما هو.",
+ "155 automatic unit tests for the results files, the questionnaires, progress analysis, the Study guide, Arabic text and the scenario data.": "155 اختبارًا تلقائيًا لملفات النتائج والاستبيانات وتحليل التقدم ودليل الدراسة والنص العربي وبيانات السيناريو."
 }

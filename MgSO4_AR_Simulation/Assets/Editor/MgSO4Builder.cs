@@ -371,8 +371,8 @@ public static class MgSO4Builder
     }
 
     /// <summary>App version shown in Android settings and in the GitHub release (1.0.0 Oct 2026, 1.1.0 Nov 28, 2.0.0 Nov 30).</summary>
-    public const string AppVersion = "2.0.0";
-    public const int AppVersionCode = 3;
+    public const string AppVersion = "2.0.1";
+    public const int AppVersionCode = 4;
 
     static void ConfigurePlayer()
     {
