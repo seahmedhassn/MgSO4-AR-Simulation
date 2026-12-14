@@ -30,6 +30,10 @@ namespace MgSO4AR
         /// <summary>Newest first.</summary>
         public static readonly Release[] All =
         {
+            new Release("2.0.2", "2026-12-14", new[]
+            {
+                new Note(Kind.Changed, "The Knowledge test is hidden from the Home screen of the new-design app. The Classic app still shows it.", Only.None),
+            }),
             new Release("2.0.1", "2026-12-03", new[]
             {
                 new Note(Kind.Changed, "The AR simulation code is split into smaller parts, one job each. The app works the same.", Only.None),

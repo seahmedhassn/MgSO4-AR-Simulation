@@ -61,5 +61,6 @@
  "The Exit full screen button is easy to read on any background.": "زر الخروج من ملء الشاشة واضح على أي خلفية.",
  "Arabic labels keep their line wrapping.": "النصوص العربية تحافظ على التفاف الأسطر.",
  "The AR simulation code is split into smaller parts, one job each. The app works the same.": "قُسّم كود محاكاة AR إلى أجزاء أصغر، لكل جزء مهمة واحدة. التطبيق يعمل كما هو.",
- "155 automatic unit tests for the results files, the questionnaires, progress analysis, the Study guide, Arabic text and the scenario data.": "155 اختبارًا تلقائيًا لملفات النتائج والاستبيانات وتحليل التقدم ودليل الدراسة والنص العربي وبيانات السيناريو."
+ "155 automatic unit tests for the results files, the questionnaires, progress analysis, the Study guide, Arabic text and the scenario data.": "155 اختبارًا تلقائيًا لملفات النتائج والاستبيانات وتحليل التقدم ودليل الدراسة والنص العربي وبيانات السيناريو.",
+ "The Knowledge test is hidden from the Home screen of the new-design app. The Classic app still shows it.": "اختبار المعرفة مخفي من الشاشة الرئيسية في تطبيق التصميم الحديث. التطبيق الكلاسيكي ما زال يعرضه."
 }

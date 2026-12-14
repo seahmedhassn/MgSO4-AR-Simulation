@@ -130,7 +130,7 @@ namespace MgSO4AR
             tiles.Clear();
             GridTile(grid, "Learn", "book", Theme.Blue, () => Go(LearnPage));
             GridTile(grid, "Dose Calculations", "calc", Theme.Purple, () => Go(DosePage));
-            GridTile(grid, "Knowledge Test", "clipboard", Theme.Orange, () => Go(QuizMenu));
+            if (ShowKnowledgeTest) GridTile(grid, "Knowledge Test", "clipboard", Theme.Orange, () => Go(QuizMenu));
             GridTile(grid, "AR Clinical Simulation", "heart", Theme.Primary, OpenSimulation);
             GridTile(grid, "My Results", "chart", Theme.Success, () => Go(ResultsPage));
             GridTile(grid, "How to use", "info", Theme.SubText, () => Go(HowToPage));
@@ -140,6 +140,13 @@ namespace MgSO4AR
             GuideButton(body);              // MenuController.Guide.cs
             UIKit.MakeText(body, "<i>" + L10n.T("Educational simulation only. Always follow your institution's protocols and national guidelines.") + "</i>", 23, Theme.SubText, FontStyle.Normal, TextAnchor.MiddleCenter);
         }
+
+        /// <summary>The Knowledge test entry on Home: hidden in the new-design app, shown in the Classic app.</summary>
+#if UI_CLASSIC
+        const bool ShowKnowledgeTest = true;
+#else
+        const bool ShowKnowledgeTest = false;
+#endif
 
         // ================================================================== Bedside home
         static bool homeSeenThisLaunch;
@@ -269,6 +276,7 @@ namespace MgSO4AR
                     Desc = L10n.T("Tell the team how the app worked for you"), Count = "" });
             if (Participant.IsControl)
                 list.RemoveAll(t => t.Key == StudyProgress.Learn || t.Key == StudyProgress.Dose || t.Key == StudyProgress.AR);
+            if (!ShowKnowledgeTest) list.RemoveAll(t => t.Key == StudyProgress.Quiz);
             return list;
         }
 

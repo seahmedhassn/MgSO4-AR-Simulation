@@ -4262,6 +4262,10 @@ MonoBehaviour:
     m_Localized: What changed in this update. You see this once.
     m_Metadata:
       m_Items: []
+  - m_Id: 5692224874295296
+    m_Localized: The Knowledge test is hidden from the Home screen of the new-design app. The Classic app still shows it.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
